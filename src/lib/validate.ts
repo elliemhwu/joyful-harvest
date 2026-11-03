@@ -2,6 +2,9 @@ import type { Unit } from './types'
 
 export interface Warning { where: string; message: string }
 
+/** Questions to write per paragraph; a session asks a random 3 of them. */
+export const QUESTION_BANK = 10
+
 /** Problems that would show up wrong on the student's phone. */
 export function validateUnit(unit: Unit): Warning[] {
   const out: Warning[] = []
@@ -21,6 +24,10 @@ export function validateUnit(unit: Unit): Warning[] {
       if (!s.zh.trim()) out.push({ where: `${where}, sentence ${si + 1}`, message: '缺少中文翻譯' })
     })
     for (const c of p.cards) if (!ids.has(c)) out.push({ where, message: `卡片 ${c} 不存在` })
+    const asked = p.questions?.length ?? 0
+    if (asked > 0 && asked < QUESTION_BANK) {
+      out.push({ where, message: `只有 ${asked} 題；建議 ${QUESTION_BANK} 題，每次隨機考 3 題` })
+    }
     for (const q of p.questions ?? []) {
       if (q.type === 'choice' && (q.answer < 0 || q.answer >= q.options.length)) {
         out.push({ where, message: `題目「${q.prompt}」的答案不在選項裡` })

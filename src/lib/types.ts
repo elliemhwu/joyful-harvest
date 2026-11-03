@@ -13,6 +13,10 @@ export interface LexItem {
   /** Highlighted by the textbook itself: always shown, part of exam review. */
   official?: boolean
   example?: string
+  /** Irregular forms, e.g. "stole, stolen" or "pl. identities". */
+  forms?: string
+  /** Collocations, word parts, or a tip from the tutor, e.g. "ask for guidance 尋求指引". */
+  note?: string
 }
 
 export interface GrammarPoint {
@@ -23,6 +27,8 @@ export interface GrammarPoint {
   zh: string
   examples?: string[]
   official?: boolean
+  /** A short memory tip. */
+  note?: string
 }
 
 export type StudyItem = LexItem | GrammarPoint
@@ -52,13 +58,21 @@ export interface Paragraph {
   /** Items to memorize before reading, in card order. */
   cards: string[]
   questions?: Question[]
+  /** Where this part comes from when one article runs over several days, e.g. "10.12". */
+  label?: string
 }
+
+export type UnitCategory = 'textbook' | 'magazine'
+
+export const CATEGORIES: Record<UnitCategory, string> = { textbook: '課文', magazine: '課外閱讀' }
 
 export interface Unit {
   id: string
   version: number
   title: string
   titleZh?: string
+  /** Groups units on the home screen; missing means textbook. */
+  category?: UnitCategory
   items: LexItem[]
   grammar: GrammarPoint[]
   paragraphs: Paragraph[]

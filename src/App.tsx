@@ -1,14 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { DEFAULT_SETTINGS, getSettings, requestPersistence, updateSettings, type Settings } from './lib/db'
 import { checkRewards } from './lib/progress'
-import { syncFromServer } from './lib/sync'
 import { applyTheme } from './lib/themes'
 import type { Reward } from './lib/types'
 import { Icon } from './ui'
 import Home from './screens/Home'
 import Session from './screens/Session'
 import Review from './screens/Review'
-import Exam from './screens/Exam'
+import Exam, { HardReview } from './screens/Exam'
 import Rewards from './screens/Rewards'
 import SettingsScreen from './screens/Settings'
 
@@ -17,6 +16,7 @@ export type Route =
   | { name: 'session'; unitId: string; paragraphId: string }
   | { name: 'review' }
   | { name: 'exam'; unitId?: string }
+  | { name: 'hard'; unitId: string }
   | { name: 'rewards' }
   | { name: 'settings' }
 
@@ -26,7 +26,6 @@ interface AppCtx {
   go: (route: Route) => void
   /** Re-check the tutor's reward goals and celebrate anything new. */
   refreshRewards: () => Promise<void>
-  sync: () => Promise<string>
 }
 
 const Ctx = createContext<AppCtx>(null!)
@@ -42,26 +41,11 @@ export default function App() {
     if (fresh.length) setCelebrate(fresh)
   }, [])
 
-  const sync = useCallback(async () => {
-    try {
-      const r = await syncFromServer()
-      await refreshRewards()
-      const parts = [...r.units.map(u => `新單元：${u}`), ...(r.rewards ? ['獎勵已更新'] : [])]
-      return parts.length ? parts.join('、') : '已是最新'
-    } catch {
-      return navigator.onLine ? '無法連線到伺服器' : '目前離線，之後連上網路會自動更新'
-    }
-  }, [refreshRewards])
-
   useEffect(() => {
     requestPersistence()
     getSettings().then(s => { setSettings(s); applyTheme(s.theme) })
-    if (navigator.onLine) sync()
-    else refreshRewards()
-    const onOnline = () => { sync() }
-    window.addEventListener('online', onOnline)
-    return () => window.removeEventListener('online', onOnline)
-  }, [sync, refreshRewards])
+    refreshRewards()
+  }, [refreshRewards])
 
   const saveSettings = async (patch: Partial<Settings>) => {
     await updateSettings(patch)
@@ -73,12 +57,13 @@ export default function App() {
   const go = (r: Route) => { setRoute(r); window.scrollTo(0, 0) }
 
   return (
-    <Ctx.Provider value={{ settings, saveSettings, go, refreshRewards, sync }}>
+    <Ctx.Provider value={{ settings, saveSettings, go, refreshRewards }}>
       <main className="app">
         {route.name === 'home' && <Home />}
         {route.name === 'session' && <Session unitId={route.unitId} paragraphId={route.paragraphId} />}
         {route.name === 'review' && <Review />}
         {route.name === 'exam' && <Exam unitId={route.unitId} />}
+        {route.name === 'hard' && <HardReview unitId={route.unitId} />}
         {route.name === 'rewards' && <Rewards />}
         {route.name === 'settings' && <SettingsScreen />}
       </main>

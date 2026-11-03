@@ -2,16 +2,17 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useApp } from '../App'
 import { db, getRewardsConfig } from '../lib/db'
-import { LEVELS } from '../lib/content'
+import { LEVELS, sortUnits } from '../lib/content'
 import { goalText } from '../lib/progress'
-import { importFile } from '../lib/sync'
+import { importFile, removeUnit } from '../lib/sync'
 import { THEMES } from '../lib/themes'
 import { Icon, TopBar } from '../ui'
 
 export default function Settings() {
-  const { settings, saveSettings, go, sync, refreshRewards } = useApp()
+  const { settings, saveSettings, go, refreshRewards } = useApp()
   const [status, setStatus] = useState('')
   const [name, setName] = useState(settings.name)
+  const units = useLiveQuery(() => db.units.toArray().then(sortUnits))
   const unlocks = useLiveQuery(async () => {
     const [config, earned] = await Promise.all([getRewardsConfig(), db.earned.toArray()])
     const have = new Set(earned.map(e => e.rewardId))
@@ -72,9 +73,8 @@ export default function Settings() {
 
       <div className="card stack tight">
         <span className="tile-title">更新課程</span>
-        <div className="muted small">連上網路時會自動更新。和老師見面時，也可以用老師的熱點，或匯入老師傳的檔案。</div>
+        <div className="muted small">匯入老師傳來的單元或獎勵檔案（LINE、AirDrop）。同一個單元匯入新版，會直接更新。</div>
         <div className="row gap">
-          <button className="btn grow" onClick={async () => setStatus(await sync())}><Icon name="refresh" size={18} /> 立即更新</button>
           <label className="btn grow">
             <Icon name="upload" size={18} /> 匯入檔案
             <input type="file" accept=".json,application/json" hidden onChange={e => onImport(e.target.files?.[0])} />
@@ -82,6 +82,22 @@ export default function Settings() {
         </div>
         {status && <div className="feedback">{status}</div>}
       </div>
+
+      {units && units.length > 0 && (
+        <div className="card stack tight">
+          <span className="tile-title">我的單元</span>
+          {units.map(u => (
+            <div key={u.id} className="row gap">
+              <span className="grow">{u.data.title} <span className="muted small">{u.data.titleZh}</span></span>
+              <button className="btn small-btn" onClick={async () => {
+                if (!confirm(`移除「${u.data.title}」？這個單元的學習紀錄也會一起刪除。`)) return
+                await removeUnit(u.id)
+                setStatus(`已移除：${u.data.title}`)
+              }}>移除</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="muted small center">Joyful Harvest 歡呼收割 · 流淚撒種的，必歡呼收割</div>
     </div>

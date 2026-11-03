@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CATEGORIES, type UnitCategory } from './lib/types'
 
 const PATHS: Record<string, string> = {
   leaf: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14z M5 19l7-7',
@@ -15,9 +16,20 @@ const PATHS: Record<string, string> = {
   check: 'M5 12l5 5 9-10',
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7',
   upload: 'M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4',
+  download: 'M12 4v12 M7 11l5 5 5-5 M4 16v4h16v-4',
   book: 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M19 19v2H6',
   flag: 'M5 21V4 M5 4h12l-2.5 4L17 12H5',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  article: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h5',
+}
+
+/** 課文 gets a filled accent badge; 課外閱讀 a quiet outline. */
+export function CategoryIcon({ category }: { category: UnitCategory }) {
+  return (
+    <span className={`cat-badge cat-${category}`} aria-label={CATEGORIES[category]} role="img">
+      <Icon name={category === 'textbook' ? 'book' : 'article'} size={16} />
+    </span>
+  )
 }
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {

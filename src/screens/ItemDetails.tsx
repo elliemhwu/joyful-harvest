@@ -1,0 +1,25 @@
+import { itemMeta } from '../lib/content'
+import type { StudyItem } from '../lib/types'
+
+/** The back of a card: meaning first, then forms and notes as small separate lines. */
+export default function ItemDetails({ item, examples = true }: { item: StudyItem; examples?: boolean }) {
+  if (item.kind === 'grammar') {
+    return (
+      <>
+        <span className="pattern">{item.pattern}</span>
+        <span>{item.zh}</span>
+        {item.note && <span className="item-extra"><span className="extra-label">記法</span>{item.note}</span>}
+        {examples && item.examples?.map(ex => <span key={ex} className="example">{ex}</span>)}
+      </>
+    )
+  }
+  return (
+    <>
+      <span className="muted small">{itemMeta(item)}</span>
+      <span className="zh">{item.zh}</span>
+      {item.forms && <span className="item-extra"><span className="extra-label">變化</span>{item.forms}</span>}
+      {item.note && <span className="item-extra"><span className="extra-label">註</span>{item.note}</span>}
+      {examples && item.example && <span className="example">{item.example}</span>}
+    </>
+  )
+}

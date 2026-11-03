@@ -1,5 +1,5 @@
 import type { StoredUnit } from './db'
-import type { StudyItem, Unit } from './types'
+import { CATEGORIES, type Paragraph, type StudyItem, type Unit, type UnitCategory } from './types'
 
 export function itemMap(unit: Unit): Map<string, StudyItem> {
   return new Map<string, StudyItem>([
@@ -28,8 +28,29 @@ export function isHighlighted(item: StudyItem, level: number, known: Set<string>
   return (item.level ?? 6) > level
 }
 
+/** Each paragraph keeps a bank of questions; a session asks this many, picked at random. */
+export const QUIZ_SIZE = 3
+
+export function pickQuiz<T>(bank: T[], size = QUIZ_SIZE): T[] {
+  const a = [...bank]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]]
+  }
+  return a.slice(0, size)
+}
+
+export const categoryOf = (unit: Unit): UnitCategory => unit.category ?? 'textbook'
+
+/** "Paragraph 2" or, for an article over several days, "10.13 · Paragraph 2". */
+export function paragraphName(p: Paragraph, index: number) {
+  return p.label ? `${p.label} · Paragraph ${index + 1}` : `Paragraph ${index + 1}`
+}
+
+/** 課文 before 課外閱讀, then by unit id. */
 export function sortUnits(units: StoredUnit[]) {
-  return [...units].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
+  const rank = (u: StoredUnit) => Object.keys(CATEGORIES).indexOf(categoryOf(u.data))
+  return [...units].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id, undefined, { numeric: true }))
 }
 
 export const LEVELS: Record<number, string> = {
@@ -39,4 +60,9 @@ export const LEVELS: Record<number, string> = {
   4: '國中進階',
   5: '高中',
   6: '高中進階',
+}
+
+/** Items and grammar the textbook marks official, for exam review. */
+export function officialItems(unit: Unit) {
+  return [...unit.items, ...unit.grammar].filter(i => i.official)
 }

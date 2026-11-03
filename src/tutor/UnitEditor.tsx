@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { itemMap, itemTitle, LEVELS } from '../lib/content'
-import type { GrammarPoint, LexItem, Level, Paragraph, Question, Unit } from '../lib/types'
+import { CATEGORIES, type GrammarPoint, type LexItem, type Level, type Paragraph, type Question, type Unit, type UnitCategory } from '../lib/types'
 import { validateUnit } from '../lib/validate'
 import { segments } from '../screens/ReadView'
 import { Icon } from '../ui'
@@ -28,7 +28,7 @@ export default function UnitEditor({ draft, onChange, onPublished, onDiscard }: 
     if (warnings.length && !confirm(`${warnings.length} warning(s) remain. Publish anyway?`)) return
     try {
       const { version } = await publishUnit(unit)
-      alert(`Published ${unit.id} v${version}. Phones pick it up the next time they open the app online.`)
+      alert(`Published ${unit.id} v${version}. Use Download file to send it to phones.`)
       onPublished()
     } catch (e) {
       setStatus(e instanceof Error ? e.message : String(e))
@@ -43,11 +43,15 @@ export default function UnitEditor({ draft, onChange, onPublished, onDiscard }: 
             onChange={e => edit(u => { u.title = e.target.value })} />
           <input className="input" value={unit.titleZh ?? ''} placeholder="中文標題" aria-label="Chinese title"
             onChange={e => edit(u => { u.titleZh = e.target.value || undefined })} />
+          <select className="input" value={unit.category ?? 'textbook'} aria-label="Category"
+            onChange={e => edit(u => { u.category = e.target.value === 'textbook' ? undefined : e.target.value as UnitCategory })}>
+            {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
           <div className="muted small">{unit.id} · {unit.paragraphs.length} paragraphs · {unit.items.length} words/phrases · {unit.grammar.length} grammar</div>
         </div>
         <div className="row gap">
           <button className="btn ghost" onClick={onDiscard}>Discard</button>
-          <button className="btn" onClick={() => download(`${unit.id}.json`, unit)}><Icon name="upload" size={18} /> Download file</button>
+          <button className="btn" onClick={() => download(`${unit.id}.json`, unit)}><Icon name="download" size={18} /> Download file</button>
           <button className="btn primary" onClick={publish}>Publish</button>
         </div>
       </div>
@@ -94,7 +98,11 @@ function ParagraphCard({ unit, p, index, edit }: {
   return (
     <div className="card stack tight">
       <div className="row">
-        <span className="h2">Paragraph {index + 1}</span>
+        <span className="row gap">
+          <span className="h2">Paragraph {index + 1}</span>
+          <input className="input label-input" value={at(unit).label ?? ''} placeholder="Date, e.g. 10.13" aria-label="Paragraph label"
+            onChange={e => edit(u => { at(u).label = e.target.value || undefined })} />
+        </span>
         <span className="row gap">
           <button className="btn small-btn" disabled={index === 0}
             onClick={() => edit(u => { const [x] = u.paragraphs.splice(index, 1); u.paragraphs.splice(index - 1, 0, x) })}>↑</button>
@@ -253,7 +261,7 @@ function ItemsTable({ unit, edit }: { unit: Unit; edit: (fn: (u: Unit) => void) 
 
       <div className="card table-wrap">
         <table className="items">
-          <thead><tr><th>Official</th><th>Word / phrase</th><th>POS</th><th>中文</th><th>Level</th><th>Example</th><th /></tr></thead>
+          <thead><tr><th>Official</th><th>Word / phrase</th><th>POS</th><th>中文</th><th>Forms</th><th>Note</th><th>Level</th><th>Example</th><th /></tr></thead>
           <tbody>
             {unit.items.map((it, i) => (
               <tr key={it.id}>
@@ -262,6 +270,8 @@ function ItemsTable({ unit, edit }: { unit: Unit; edit: (fn: (u: Unit) => void) 
                   <div className="muted tiny">{it.id}</div></td>
                 <td><input className="input narrow" value={it.pos ?? ''} onChange={e => edit(u => { u.items[i].pos = e.target.value || undefined })} /></td>
                 <td><input className="input" value={it.zh} onChange={e => edit(u => { u.items[i].zh = e.target.value })} /></td>
+                <td><input className="input" value={it.forms ?? ''} placeholder="stole, stolen" onChange={e => edit(u => { u.items[i].forms = e.target.value || undefined })} /></td>
+                <td><input className="input" value={it.note ?? ''} onChange={e => edit(u => { u.items[i].note = e.target.value || undefined })} /></td>
                 <td><select className="input" value={it.level ?? 3} onChange={e => edit(u => { u.items[i].level = Number(e.target.value) as Level })}>
                   {Object.entries(LEVELS).map(([n, label]) => <option key={n} value={n}>{n} {label}</option>)}
                 </select></td>
@@ -285,6 +295,7 @@ function ItemsTable({ unit, edit }: { unit: Unit; edit: (fn: (u: Unit) => void) 
           </div>
           <input className="input mono" value={g.pattern} placeholder="S + used to + 原形動詞" onChange={e => edit(u => { u.grammar[i].pattern = e.target.value })} />
           <textarea className="input" rows={2} value={g.zh} placeholder="中文說明" onChange={e => edit(u => { u.grammar[i].zh = e.target.value })} />
+          <input className="input" value={g.note ?? ''} placeholder="記法 memory tip" onChange={e => edit(u => { u.grammar[i].note = e.target.value || undefined })} />
           <textarea className="input" rows={2} value={(g.examples ?? []).join('\n')} placeholder="Examples, one per line"
             onChange={e => edit(u => { u.grammar[i].examples = e.target.value.split('\n') })} />
         </div>

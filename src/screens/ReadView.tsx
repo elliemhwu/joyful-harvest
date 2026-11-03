@@ -2,10 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useApp } from '../App'
 import { db } from '../lib/db'
-import { isHighlighted, itemMap, itemMeta, itemTitle } from '../lib/content'
+import { isHighlighted, itemMap, itemTitle } from '../lib/content'
 import { speak } from '../lib/speech'
 import type { Paragraph, Sentence, StudyItem, Unit } from '../lib/types'
 import { Icon } from '../ui'
+import ItemDetails from './ItemDetails'
 
 interface Range { start: number; end: number; ref: string }
 
@@ -101,18 +102,9 @@ export default function ReadView({ unit, paragraph, onDone }: {
               <Icon name="volume" />
             </button>
           </div>
-          {selected.item.kind === 'grammar' ? (
-            <>
-              <div className="pattern">{selected.item.pattern}</div>
-              <div>{selected.item.zh}</div>
-              {selected.item.examples?.map(ex => <div key={ex} className="example">{ex}</div>)}
-            </>
-          ) : (
-            <>
-              <div className="muted small">{itemMeta(selected.item)}</div>
-              <div className="zh">{selected.item.zh}</div>
-            </>
-          )}
+          <div className="popup-details">
+            <ItemDetails item={selected.item} examples={selected.item.kind === 'grammar'} />
+          </div>
           <div className="row gap">
             <button className="btn small-btn" onClick={() => toggleZh(selected.sentenceId)}>
               {showZh.has(selected.sentenceId) ? '隱藏整句中文' : '看整句中文'}

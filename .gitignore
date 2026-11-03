@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 .env
 .env.local
+
+# Unit packs contain textbook text; send them as files instead of committing
+public/packs/

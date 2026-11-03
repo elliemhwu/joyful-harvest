@@ -1,55 +1,165 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useApp } from '../App'
 import { db } from '../lib/db'
-import { itemTitle, sortUnits } from '../lib/content'
+import { categoryOf, itemMap, itemTitle, officialItems, sortUnits } from '../lib/content'
 import { speak } from '../lib/speech'
-import type { StudyItem } from '../lib/types'
-import { Icon, TopBar } from '../ui'
-import CardDeck from './CardDeck'
+import { hardItems } from '../lib/srs'
+import { CATEGORIES, type StudyItem, type UnitCategory } from '../lib/types'
+import { CategoryIcon, Icon, TopBar } from '../ui'
+import CardDeck, { type DeckCard } from './CardDeck'
 
-/** Before the exam: the textbook's official words, phrases, and grammar for a whole unit. */
+/** Before the exam: the textbook's official words, phrases, and grammar, for one unit or several at once. */
 export default function Exam({ unitId }: { unitId?: string }) {
-  const { go, refreshRewards } = useApp()
+  const { go } = useApp()
   const units = useLiveQuery(() => db.units.toArray().then(sortUnits))
-  const [drilling, setDrilling] = useState(false)
-  const [finished, setFinished] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [cards, setCards] = useState<DeckCard[] | null>(null)
 
   if (!units) return null
 
-  if (!unitId) {
+  if (unitId) {
+    const unit = units.find(u => u.id === unitId)?.data
+    if (!unit) return null
     return (
-      <div className="stack">
-        <TopBar onBack={() => go({ name: 'home' })} title="考前收割 Exam review" />
-        {units.map(u => (
-          <button key={u.id} className="card row-card" onClick={() => go({ name: 'exam', unitId: u.id })}>
-            <Icon name="book" />
-            <span className="grow tile-title">{u.data.title} {u.data.titleZh}</span>
-            <span className="muted small">{official(u.data.items, u.data.grammar).length} 項</span>
-          </button>
-        ))}
-      </div>
+      <UnitDeck cards={officialItems(unit).map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
+        title={`${unit.title} · 官方重點`} doneText="整個單元複習完了！" />
     )
   }
 
-  const unit = units.find(u => u.id === unitId)?.data
-  if (!unit) return null
-  const list = official(unit.items, unit.grammar)
+  if (cards) {
+    return (
+      <UnitDeck cards={cards} onBack={() => setCards(null)}
+        title={`單字總複習 · ${picked.size} 個單元`} doneText="選的範圍都複習完了！" />
+    )
+  }
+
+  const toggle = (id: string) => setPicked(prev => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+  // A group header ticks or clears that whole group and leaves the other group as it is.
+  const toggleGroup = (ids: string[]) => setPicked(prev => {
+    const next = new Set(prev)
+    const all = ids.every(id => next.has(id))
+    ids.forEach(id => all ? next.delete(id) : next.add(id))
+    return next
+  })
+  const groups = (Object.keys(CATEGORIES) as UnitCategory[])
+    .map(c => ({ category: c, units: units.filter(u => categoryOf(u.data) === c) }))
+    .filter(g => g.units.length > 0)
+  const start = () => {
+    // The same word can be official in two units; review it once.
+    const seen = new Set<string>()
+    const all = units.filter(u => picked.has(u.id)).flatMap(u => officialItems(u.data).map(item => ({ item, unitId: u.id })))
+      .filter(c => {
+        const key = `${c.item.kind}:${itemTitle(c.item).toLowerCase()}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+    setCards(shuffle(all))
+  }
+  const total = units.filter(u => picked.has(u.id)).reduce((n, u) => n + officialItems(u.data).length, 0)
 
   return (
     <div className="stack">
-      <TopBar onBack={() => go({ name: 'exam' })} title={unit.title} />
-      {drilling && !finished ? (
-        <CardDeck cards={list.map(item => ({ item, unitId }))} onDone={() => { setFinished(true); refreshRewards() }} />
+      <TopBar onBack={() => go({ name: 'home' })} title="單字總複習 Exam review" />
+      <div className="muted small">勾選考試範圍，一次複習裡面所有的官方單字、片語和句型。</div>
+      {groups.map(g => {
+        const ids = g.units.map(u => u.id)
+        const count = ids.filter(id => picked.has(id)).length
+        return (
+          <div key={g.category} className="stack">
+            <div className="row">
+              <span className="unit-head">
+                <CategoryIcon category={g.category} />
+                <span className="section-title">{CATEGORIES[g.category]} · 已選 {count} / {ids.length}</span>
+              </span>
+              <button className="btn small-btn" onClick={() => toggleGroup(ids)}>
+                {count === ids.length ? '取消全選' : `全選${CATEGORIES[g.category]}`}
+              </button>
+            </div>
+            <div className="card list">
+              {g.units.map(u => (
+                <label key={u.id} className="list-row">
+                  <input type="checkbox" className="check" checked={picked.has(u.id)} onChange={() => toggle(u.id)} />
+                  <span className="grow tile-title">{u.data.title}</span>
+                  <span className="muted small">{officialItems(u.data).length} 項</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+      {picked.size > 0 && (
+        <button className="btn small-btn ghost" onClick={() => setPicked(new Set())}>全部清除</button>
+      )}
+      <button className="btn primary" disabled={picked.size === 0} onClick={start}>
+        開始總複習（{picked.size} 個單元 · {total} 項）
+      </button>
+    </div>
+  )
+}
+
+function shuffle<T>(list: T[]) {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/** Every card marked 有點難 in one unit, reviewed together until they stick. */
+export function HardReview({ unitId }: { unitId: string }) {
+  const { go } = useApp()
+  const data = useLiveQuery(async () => {
+    const [stored, ids] = await Promise.all([db.units.get(unitId), hardItems(unitId)])
+    if (!stored) return null
+    const map = itemMap(stored.data)
+    return { unit: stored.data, items: ids.map(id => map.get(id)).filter((i): i is StudyItem => !!i) }
+  }, [unitId])
+
+  if (!data) return null
+  return (
+    <UnitDeck cards={data.items.map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
+      title={`${data.unit.title} · 有點難`}
+      doneText={data.items.length ? `還有 ${data.items.length} 張有點難，下次再來。` : '有點難的卡片都記住了！'}
+      empty={<>
+        <div className="h2">沒有有點難的卡片</div>
+        <div className="muted small">翻卡時選「有點難」，卡片就會放到這裡集中複習。選「記得」或「太簡單」就會離開。</div>
+      </>} />
+  )
+}
+
+function UnitDeck({ cards, title, doneText, empty, onBack }: {
+  cards: DeckCard[]; title: string; doneText: string; empty?: ReactNode; onBack: () => void
+}) {
+  const { refreshRewards } = useApp()
+  const [drill, setDrill] = useState<DeckCard[] | null>(null)
+  const [finished, setFinished] = useState(false)
+
+  return (
+    <div className="stack">
+      <TopBar onBack={onBack} title={title} />
+      {drill && !finished ? (
+        <CardDeck cards={drill} onDone={() => { setFinished(true); refreshRewards() }} />
+      ) : cards.length === 0 && !finished ? (
+        <div className="card center"><Icon name="sprout" size={32} />{empty}</div>
       ) : (
         <>
-          {finished && <div className="feedback right">整個單元複習完了！</div>}
-          <button className="btn primary" onClick={() => { setFinished(false); setDrilling(true) }}>
-            開始總複習（{list.length} 張）
-          </button>
+          {finished && <div className="feedback right">{doneText}</div>}
+          {cards.length > 0 && (
+            <button className="btn primary" onClick={() => { setFinished(false); setDrill(cards) }}>
+              開始複習（{cards.length} 張）
+            </button>
+          )}
           <div className="card list">
-            {list.map(item => (
-              <div key={item.id} className="list-row">
+            {cards.map(({ item, unitId }) => (
+              <div key={`${unitId}:${item.id}`} className="list-row">
                 <span className={`kind kind-${item.kind}`}>{item.kind === 'grammar' ? '文法' : item.kind === 'phrase' ? '片語' : '單字'}</span>
                 <span className="grow">
                   <span className="tile-title">{itemTitle(item)}</span>
@@ -65,8 +175,4 @@ export default function Exam({ unitId }: { unitId?: string }) {
       )}
     </div>
   )
-}
-
-function official(...groups: StudyItem[][]) {
-  return groups.flat().filter(i => i.official)
 }

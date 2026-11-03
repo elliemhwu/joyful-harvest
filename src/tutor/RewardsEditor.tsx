@@ -57,7 +57,7 @@ export default function RewardsEditor({ config, units, onPublished }: {
         <h1 className="title">Rewards</h1>
         <div className="row gap">
           <button className="btn" onClick={() => download('rewards.json', { version: config.version + 1, rewards })}>
-            <Icon name="upload" size={18} /> Download file</button>
+            <Icon name="download" size={18} /> Download file</button>
           <button className="btn primary" onClick={publish} disabled={!dirty}>Publish</button>
         </div>
       </div>

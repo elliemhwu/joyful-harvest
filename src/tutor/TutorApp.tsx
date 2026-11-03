@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { RewardsConfig, Unit } from '../lib/types'
 import { Icon } from '../ui'
-import { loadDraft, loadPublished, saveDraft, status } from './api'
+import { deleteUnit, download, loadDraft, loadPublished, saveDraft, status } from './api'
 import Import from './Import'
 import RewardsEditor from './RewardsEditor'
 import UnitEditor from './UnitEditor'
@@ -15,6 +15,8 @@ export default function TutorApp() {
   const [server, setServer] = useState<{ ready: boolean; mock: boolean } | 'offline' | null>(null)
   const [published, setPublished] = useState<{ units: Unit[]; rewards: RewardsConfig } | null>(null)
   const [draft, setDraft] = useState(loadDraft)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [withRewards, setWithRewards] = useState(false)
 
   const refresh = () => loadPublished().then(setPublished).catch(() => setPublished({ units: [], rewards: { version: 0, rewards: [] } }))
 
@@ -25,6 +27,21 @@ export default function TutorApp() {
   }, [])
 
   const updateDraft = (d: { unit: Unit; notes: string } | null) => { setDraft(d); saveDraft(d) }
+
+  const togglePick = (id: string) => setPicked(prev => {
+    const s = new Set(prev)
+    if (s.has(id)) s.delete(id)
+    else s.add(id)
+    return s
+  })
+
+  /** One file with every checked unit; the student imports them all at once. */
+  const exportPicked = () => {
+    if (!published) return
+    const units = published.units.filter(u => picked.has(u.id))
+    const name = units.length === 1 ? units[0].id : `lessons-${new Date().toISOString().slice(0, 10)}`
+    download(`${name}.json`, withRewards ? { units, rewards: published.rewards } : { units })
+  }
 
   if (server === 'offline') {
     return (
@@ -75,8 +92,27 @@ export default function TutorApp() {
             </button>
           )}
 
+          {published && published.units.length > 0 && (
+            <div className="row gap export-bar">
+              <label className="row gap small">
+                <input type="checkbox" checked={picked.size === published.units.length}
+                  onChange={e => setPicked(new Set(e.target.checked ? published.units.map(u => u.id) : []))} />
+                Select all
+              </label>
+              <span className="grow" />
+              <label className="row gap small">
+                <input type="checkbox" checked={withRewards} onChange={e => setWithRewards(e.target.checked)} />
+                Include rewards
+              </label>
+              <button className="btn" disabled={picked.size === 0} onClick={exportPicked}>
+                <Icon name="download" size={18} /> Export{picked.size > 0 ? ` (${picked.size})` : ''}
+              </button>
+            </div>
+          )}
+
           {published?.units.map(u => (
             <div key={u.id} className="card row-card">
+              <input type="checkbox" aria-label={`Select ${u.title}`} checked={picked.has(u.id)} onChange={() => togglePick(u.id)} />
               <Icon name="book" />
               <span className="grow">
                 <span className="tile-title">{u.title} {u.titleZh}</span>
@@ -87,6 +123,16 @@ export default function TutorApp() {
                 updateDraft({ unit: u, notes: '' })
                 setView({ name: 'edit' })
               }}>Edit</button>
+              <button className="btn small-btn" onClick={async () => {
+                if (!confirm(`Delete "${u.title}" (${u.id})? This only removes it here; on a phone, remove it in Settings → 我的單元.`)) return
+                try {
+                  await deleteUnit(u.id)
+                  setPicked(prev => { const s = new Set(prev); s.delete(u.id); return s })
+                  refresh()
+                } catch (e) {
+                  alert(e instanceof Error ? e.message : String(e))
+                }
+              }}>Delete</button>
             </div>
           ))}
           {published?.units.length === 0 && <div className="muted">No units published yet.</div>}
