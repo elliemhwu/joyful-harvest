@@ -128,5 +128,9 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .theme-swatch:disabled { opacity: .6; }
 .swatch { width: 100%; height: 36px; border-radius: 8px; border: 1px solid; display: flex; align-items: flex-end; padding: 6px; }
 .swatch > span { width: 40%; height: 8px; border-radius: 4px; }
-.icon-btn.on { color: var(--accent); }
+.cat-badge { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.cat-textbook { background: var(--accent); color: var(--onAccent); }
+.cat-magazine { border: 1.5px solid var(--border); color: var(--muted); }
+.unit-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.nowrap { white-space: nowrap; flex: none; }
 .check { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }

@@ -1,5 +1,5 @@
 import type { StoredUnit } from './db'
-import type { Paragraph, StudyItem, Unit, UnitCategory } from './types'
+import { CATEGORIES, type Paragraph, type StudyItem, type Unit, type UnitCategory } from './types'
 
 export function itemMap(unit: Unit): Map<string, StudyItem> {
   return new Map<string, StudyItem>([
@@ -47,8 +47,10 @@ export function paragraphName(p: Paragraph, index: number) {
   return p.label ? `${p.label} · Paragraph ${index + 1}` : `Paragraph ${index + 1}`
 }
 
+/** 課文 before 課外閱讀, then by unit id. */
 export function sortUnits(units: StoredUnit[]) {
-  return [...units].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
+  const rank = (u: StoredUnit) => Object.keys(CATEGORIES).indexOf(categoryOf(u.data))
+  return [...units].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id, undefined, { numeric: true }))
 }
 
 export const LEVELS: Record<number, string> = {

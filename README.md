@@ -5,8 +5,8 @@
 An offline-first English study PWA: one paragraph a day — memorize the cards (撒種),
 read the paragraph with tap-to-explain help (閱讀), then self-check (檢查).
 Spaced-repetition review (澆水複習) and exam review (單字總複習: tick several units and review all their
-official words at once) on the side. Units are grouped 課本 / 雜誌 on the home screen, and the
-student can pin (置頂) any unit to the top.
+official words at once, grouped 課文 / 課外閱讀) on the side. On the home screen 課文 units come
+first, then 課外閱讀; the tutor sets each unit's type.
 
 ## Run
 
@@ -80,7 +80,7 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
   collocations, word parts or tips in `note`; grammar points can have a `note` memory tip.
   The card back shows them on their own small lines.
 - `cards` per paragraph = the card order for that day's 撒種 step.
-- `category` is `"textbook"` (default) or `"magazine"`. A magazine article that runs over several
+- `category` is `"textbook"` (課文, default) or `"magazine"` (課外閱讀). A magazine article that runs over several
   days is one unit; each paragraph can carry a `label` with its date (`"10.13"`).
 - `questions` per paragraph is a bank of 10; each session quizzes 3 picked at random.
 

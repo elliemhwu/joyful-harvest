@@ -64,7 +64,7 @@ export interface Paragraph {
 
 export type UnitCategory = 'textbook' | 'magazine'
 
-export const CATEGORIES: Record<UnitCategory, string> = { textbook: '課本', magazine: '雜誌' }
+export const CATEGORIES: Record<UnitCategory, string> = { textbook: '課文', magazine: '課外閱讀' }
 
 export interface Unit {
   id: string

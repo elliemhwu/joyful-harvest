@@ -86,11 +86,3 @@ export async function requestPersistence() {
     // Not supported: data still works, it's just evictable.
   }
 }
-
-/** Unit ids the student pinned to the top of the home screen. */
-export const getPinned = () => getKv<string[]>('pinned', [])
-
-export async function togglePin(unitId: string) {
-  const pinned = await getPinned()
-  return setKv('pinned', pinned.includes(unitId) ? pinned.filter(id => id !== unitId) : [...pinned, unitId])
-}
