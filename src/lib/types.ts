@@ -58,13 +58,21 @@ export interface Paragraph {
   /** Items to memorize before reading, in card order. */
   cards: string[]
   questions?: Question[]
+  /** Where this part comes from when one article runs over several days, e.g. "10.12". */
+  label?: string
 }
+
+export type UnitCategory = 'textbook' | 'magazine'
+
+export const CATEGORIES: Record<UnitCategory, string> = { textbook: '課本', magazine: '雜誌' }
 
 export interface Unit {
   id: string
   version: number
   title: string
   titleZh?: string
+  /** Groups units on the home screen; missing means textbook. */
+  category?: UnitCategory
   items: LexItem[]
   grammar: GrammarPoint[]
   paragraphs: Paragraph[]

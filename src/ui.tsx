@@ -19,6 +19,7 @@ const PATHS: Record<string, string> = {
   book: 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M19 19v2H6',
   flag: 'M5 21V4 M5 4h12l-2.5 4L17 12H5',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  pin: 'M9 4h6 M10 4v6l-3 4h10l-3-4V4 M12 14v7',
 }
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {

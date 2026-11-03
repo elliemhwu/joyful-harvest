@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { itemMap, itemTitle, LEVELS } from '../lib/content'
-import type { GrammarPoint, LexItem, Level, Paragraph, Question, Unit } from '../lib/types'
+import { CATEGORIES, type GrammarPoint, type LexItem, type Level, type Paragraph, type Question, type Unit, type UnitCategory } from '../lib/types'
 import { validateUnit } from '../lib/validate'
 import { segments } from '../screens/ReadView'
 import { Icon } from '../ui'
@@ -43,6 +43,10 @@ export default function UnitEditor({ draft, onChange, onPublished, onDiscard }: 
             onChange={e => edit(u => { u.title = e.target.value })} />
           <input className="input" value={unit.titleZh ?? ''} placeholder="中文標題" aria-label="Chinese title"
             onChange={e => edit(u => { u.titleZh = e.target.value || undefined })} />
+          <select className="input" value={unit.category ?? 'textbook'} aria-label="Category"
+            onChange={e => edit(u => { u.category = e.target.value === 'textbook' ? undefined : e.target.value as UnitCategory })}>
+            {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
           <div className="muted small">{unit.id} · {unit.paragraphs.length} paragraphs · {unit.items.length} words/phrases · {unit.grammar.length} grammar</div>
         </div>
         <div className="row gap">
@@ -94,7 +98,11 @@ function ParagraphCard({ unit, p, index, edit }: {
   return (
     <div className="card stack tight">
       <div className="row">
-        <span className="h2">Paragraph {index + 1}</span>
+        <span className="row gap">
+          <span className="h2">Paragraph {index + 1}</span>
+          <input className="input label-input" value={at(unit).label ?? ''} placeholder="Date, e.g. 10.13" aria-label="Paragraph label"
+            onChange={e => edit(u => { at(u).label = e.target.value || undefined })} />
+        </span>
         <span className="row gap">
           <button className="btn small-btn" disabled={index === 0}
             onClick={() => edit(u => { const [x] = u.paragraphs.splice(index, 1); u.paragraphs.splice(index - 1, 0, x) })}>↑</button>

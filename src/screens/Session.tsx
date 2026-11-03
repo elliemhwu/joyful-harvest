@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useApp } from '../App'
 import { db, logActivity } from '../lib/db'
-import { itemMap, pickQuiz } from '../lib/content'
+import { itemMap, paragraphName, pickQuiz } from '../lib/content'
 import type { StudyItem } from '../lib/types'
 import { Icon, TopBar } from '../ui'
 import CardDeck from './CardDeck'
@@ -52,7 +52,7 @@ export default function Session({ unitId, paragraphId }: { unitId: string; parag
 
   return (
     <div className="stack">
-      <TopBar onBack={() => go({ name: 'home' })} title={`${unit.title} · Paragraph ${index + 1}`} />
+      <TopBar onBack={() => go({ name: 'home' })} title={`${unit.title} · ${paragraphName(paragraph, index)}`} />
       {step !== 'done' && (
         <div className="steps">
           {STEPS.map(s => (

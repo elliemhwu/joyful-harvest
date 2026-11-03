@@ -1,15 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useApp } from '../App'
-import { db, getRewardsConfig } from '../lib/db'
-import { officialItems, QUIZ_SIZE, sortUnits } from '../lib/content'
+import { db, getPinned, getRewardsConfig, togglePin, type StoredUnit } from '../lib/db'
+import { categoryOf, officialItems, paragraphName, QUIZ_SIZE, sortUnits } from '../lib/content'
 import { getStats, goalProgress } from '../lib/progress'
 import { HARD_PREFIX } from '../lib/srs'
+import { CATEGORIES, type UnitCategory } from '../lib/types'
 import { Bar, Icon } from '../ui'
 
 export default function Home() {
   const { settings, go } = useApp()
   const units = useLiveQuery(() => db.units.toArray().then(sortUnits))
   const done = useLiveQuery(() => db.paragraphs.toArray().then(r => new Set(r.map(p => p.id))))
+  const pinned = useLiveQuery(getPinned)
   const dueCount = useLiveQuery(() => db.cards.where('due').belowOrEqual(new Date()).count())
   const stats = useLiveQuery(getStats)
   const hard = useLiveQuery(() => db.kv.where('key').startsWith(HARD_PREFIX).toArray()
@@ -23,7 +25,7 @@ export default function Home() {
       .sort((a, b) => b.p.value - a.p.value)[0]
   })
 
-  if (!units || !done) return null
+  if (!units || !done || !pinned) return null
 
   if (units.length === 0) {
     return (
@@ -38,7 +40,16 @@ export default function Home() {
     )
   }
 
-  const next = units.flatMap(u => u.data.paragraphs.map((p, i) => ({ unit: u.data, p, i })))
+  // Pinned units first, then by category; the next seed follows the same order.
+  const groups: { title: string; units: StoredUnit[] }[] = [
+    { title: '置頂', units: pinned.map(id => units.find(u => u.id === id)).filter((u): u is StoredUnit => !!u) },
+    ...(Object.keys(CATEGORIES) as UnitCategory[]).map(c => ({
+      title: CATEGORIES[c],
+      units: units.filter(u => categoryOf(u.data) === c && !pinned.includes(u.id)),
+    })),
+  ].filter(g => g.units.length > 0)
+
+  const next = groups.flatMap(g => g.units).flatMap(u => u.data.paragraphs.map((p, i) => ({ unit: u.data, p, i })))
     .find(x => !done.has(x.p.id))
 
   return (
@@ -57,7 +68,7 @@ export default function Home() {
       {next ? (
         <div className="card">
           <div className="muted small">今天的種子 · Today's seed</div>
-          <div className="h2">{next.unit.title} · Paragraph {next.i + 1}</div>
+          <div className="h2">{next.unit.title} · {paragraphName(next.p, next.i)}</div>
           <div className="muted small">{next.p.cards.length} cards → read → {Math.min(QUIZ_SIZE, next.p.questions?.length ?? 0)} questions · 約 10 分鐘</div>
           <button className="btn primary" onClick={() => go({ name: 'session', unitId: next.unit.id, paragraphId: next.p.id })}>
             開始撒種 Start
@@ -79,8 +90,8 @@ export default function Home() {
         </button>
         <button className="tile" onClick={() => go({ name: 'exam' })}>
           <Icon name="flag" />
-          <span className="tile-title">考前收割</span>
-          <span className="muted small">整個單元總複習</span>
+          <span className="tile-title">單字總複習</span>
+          <span className="muted small">勾選範圍，複習官方單字</span>
         </button>
       </div>
 
@@ -95,28 +106,37 @@ export default function Home() {
         </button>
       )}
 
-      {units.map(u => (
-        <div key={u.id} className="card">
-          <div className="row">
-            <span className="tile-title">{u.data.title} {u.data.titleZh}</span>
-            <span className="muted small">{u.data.paragraphs.filter(p => done.has(p.id)).length} / {u.data.paragraphs.length}</span>
-          </div>
-          <div className="stamps">
-            {u.data.paragraphs.map((p, i) => (
-              <button key={p.id} className={done.has(p.id) ? 'stamp on' : 'stamp'} aria-label={`Paragraph ${i + 1}`}
-                onClick={() => go({ name: 'session', unitId: u.id, paragraphId: p.id })}>
-                {done.has(p.id) ? <Icon name="leaf" size={16} /> : i + 1}
-              </button>
-            ))}
-          </div>
-          <div className="row gap">
-            <button className="btn small-btn grow" onClick={() => go({ name: 'exam', unitId: u.id })}>
-              <Icon name="flag" size={16} /> 官方重點 {officialItems(u.data).length}
-            </button>
-            <button className="btn small-btn grow" onClick={() => go({ name: 'hard', unitId: u.id })}>
-              <Icon name="refresh" size={16} /> 有點難 {hard?.get(u.id) ?? 0}
-            </button>
-          </div>
+      {groups.map(g => (
+        <div key={g.title} className="stack">
+          <div className="section-title">{g.title}</div>
+          {g.units.map(u => (
+            <div key={u.id} className="card">
+              <div className="row">
+                <span className="tile-title">{u.data.title} {u.data.titleZh}</span>
+                <span className="row gap">
+                  <span className="muted small">{u.data.paragraphs.filter(p => done.has(p.id)).length} / {u.data.paragraphs.length}</span>
+                  <button className={pinned.includes(u.id) ? 'icon-btn on' : 'icon-btn'} aria-label={pinned.includes(u.id) ? '取消置頂' : '置頂'}
+                    aria-pressed={pinned.includes(u.id)} onClick={() => togglePin(u.id)}><Icon name="pin" size={18} /></button>
+                </span>
+              </div>
+              <div className="stamps">
+                {u.data.paragraphs.map((p, i) => (
+                  <button key={p.id} className={done.has(p.id) ? 'stamp on' : 'stamp'} aria-label={paragraphName(p, i)}
+                    onClick={() => go({ name: 'session', unitId: u.id, paragraphId: p.id })}>
+                    {done.has(p.id) ? <Icon name="leaf" size={16} /> : i + 1}
+                  </button>
+                ))}
+              </div>
+              <div className="row gap">
+                <button className="btn small-btn grow" onClick={() => go({ name: 'exam', unitId: u.id })}>
+                  <Icon name="flag" size={16} /> 官方重點 {officialItems(u.data).length}
+                </button>
+                <button className="btn small-btn grow" onClick={() => go({ name: 'hard', unitId: u.id })}>
+                  <Icon name="refresh" size={16} /> 有點難 {hard?.get(u.id) ?? 0}
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       ))}
     </div>

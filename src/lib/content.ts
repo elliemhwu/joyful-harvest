@@ -1,5 +1,5 @@
 import type { StoredUnit } from './db'
-import type { StudyItem, Unit } from './types'
+import type { Paragraph, StudyItem, Unit, UnitCategory } from './types'
 
 export function itemMap(unit: Unit): Map<string, StudyItem> {
   return new Map<string, StudyItem>([
@@ -38,6 +38,13 @@ export function pickQuiz<T>(bank: T[], size = QUIZ_SIZE): T[] {
     [a[i], a[j]] = [a[j], a[i]]
   }
   return a.slice(0, size)
+}
+
+export const categoryOf = (unit: Unit): UnitCategory => unit.category ?? 'textbook'
+
+/** "Paragraph 2" or, for an article over several days, "10.13 · Paragraph 2". */
+export function paragraphName(p: Paragraph, index: number) {
+  return p.label ? `${p.label} · Paragraph ${index + 1}` : `Paragraph ${index + 1}`
 }
 
 export function sortUnits(units: StoredUnit[]) {
