@@ -28,6 +28,18 @@ export function isHighlighted(item: StudyItem, level: number, known: Set<string>
   return (item.level ?? 6) > level
 }
 
+/** Each paragraph keeps a bank of questions; a session asks this many, picked at random. */
+export const QUIZ_SIZE = 3
+
+export function pickQuiz<T>(bank: T[], size = QUIZ_SIZE): T[] {
+  const a = [...bank]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]]
+  }
+  return a.slice(0, size)
+}
+
 export function sortUnits(units: StoredUnit[]) {
   return [...units].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
 }
@@ -39,4 +51,9 @@ export const LEVELS: Record<number, string> = {
   4: '國中進階',
   5: '高中',
   6: '高中進階',
+}
+
+/** Items and grammar the textbook marks official, for exam review. */
+export function officialItems(unit: Unit) {
+  return [...unit.items, ...unit.grammar].filter(i => i.official)
 }

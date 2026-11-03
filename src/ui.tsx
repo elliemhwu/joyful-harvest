@@ -15,6 +15,7 @@ const PATHS: Record<string, string> = {
   check: 'M5 12l5 5 9-10',
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7',
   upload: 'M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4',
+  download: 'M12 4v12 M7 11l5 5 5-5 M4 16v4h16v-4',
   book: 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M19 19v2H6',
   flag: 'M5 21V4 M5 4h12l-2.5 4L17 12H5',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',

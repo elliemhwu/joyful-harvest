@@ -1,55 +1,41 @@
-import { db, getRewardsConfig, setKv } from './db'
-import type { PackManifest, RewardsConfig, Unit } from './types'
+import { db, setKv } from './db'
+import { HARD_PREFIX } from './srs'
+import type { RewardsConfig, Unit } from './types'
 
-// For now the "backend" is static JSON next to the app (public/packs,
-// public/config). Swapping in a real server later only changes BASE.
-const BASE = import.meta.env.BASE_URL
+// Units and rewards arrive only as files from the tutor for now. Automatic
+// updates come back once there is an online database.
 
-async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(BASE + path, { cache: 'no-store' })
-  if (!res.ok) throw new Error(`${res.status} ${path}`)
-  return res.json() as Promise<T>
+/** Deletes a unit and its progress from this phone. */
+export async function removeUnit(unitId: string) {
+  await db.transaction('rw', [db.units, db.cards, db.paragraphs, db.kv], async () => {
+    await db.units.delete(unitId)
+    await db.cards.where('unitId').equals(unitId).delete()
+    await db.paragraphs.where('unitId').equals(unitId).delete()
+    await db.kv.delete(HARD_PREFIX + unitId)
+  })
 }
 
-export interface SyncResult { units: string[]; rewards: boolean }
+const isUnit = (u: unknown): u is Unit =>
+  !!u && typeof (u as Unit).id === 'string' && Array.isArray((u as Unit).paragraphs)
+const isRewards = (r: unknown): r is RewardsConfig => !!r && Array.isArray((r as RewardsConfig).rewards)
 
-/** Downloads any new or updated units and the reward config. */
-export async function syncFromServer(): Promise<SyncResult> {
-  const manifest = await fetchJson<PackManifest>('packs/index.json')
-  const result: SyncResult = { units: [], rewards: false }
-
-  for (const entry of manifest.units) {
-    const stored = await db.units.get(entry.id)
-    if (stored && stored.version >= entry.version) continue
-    await saveUnit(await fetchJson<Unit>(entry.url))
-    result.units.push(entry.title)
-  }
-
-  if (manifest.rewards && manifest.rewards.version > (await getRewardsConfig()).version) {
-    await setKv('rewards', await fetchJson<RewardsConfig>(manifest.rewards.url))
-    result.rewards = true
-  }
-  return result
-}
-
-function saveUnit(unit: Unit) {
-  return db.units.put({ id: unit.id, version: unit.version, data: unit, savedAt: Date.now() })
-}
-
-/** Offline route: a unit or rewards file sent by AirDrop / Quick Share / LINE. */
+/**
+ * A file sent by AirDrop / Quick Share / LINE: one unit, a rewards config, or the
+ * tutor's export of several units ({ units, rewards? }).
+ */
 export async function importFile(file: File): Promise<string> {
   const json = JSON.parse(await file.text())
-  if (Array.isArray(json.paragraphs)) {
-    await saveUnit(json as Unit)
-    return `已匯入單元：${json.title}`
-  }
-  if (Array.isArray(json.rewards)) {
-    await setKv('rewards', json as RewardsConfig)
-    return '已更新獎勵設定'
-  }
-  throw new Error('這不是 Joyful Harvest 的檔案')
-}
+  const units: unknown[] = Array.isArray(json.units) ? json.units : isUnit(json) ? [json] : []
+  const rewards = isRewards(json) ? json : isRewards(json.rewards) ? json.rewards : null
+  if (units.length === 0 && !rewards) throw new Error('這不是 Joyful Harvest 的檔案')
+  if (!units.every(isUnit)) throw new Error('檔案裡有單元格式不對')
 
-export function isOnline() {
-  return navigator.onLine
+  await db.transaction('rw', [db.units, db.kv], async () => {
+    const savedAt = Date.now()
+    await db.units.bulkPut(units.map(u => ({ id: u.id, version: u.version, data: u, savedAt })))
+    if (rewards) await setKv('rewards', rewards)
+  })
+  const parts = units.length ? [`已匯入 ${units.length} 個單元：${units.map(u => u.title).join('、')}`] : []
+  if (rewards) parts.push('已更新獎勵設定')
+  return parts.join('；')
 }

@@ -30,9 +30,13 @@ Runs on your computer only. The API key stays in the local server and never reac
    Anything that would look wrong on the phone appears under "things to check". The draft is kept in the browser until you publish or discard it.
 5. **Publish** writes the files below and bumps the version. **Download file** gives you a file to AirDrop or send by LINE.
 6. **Rewards** lets you edit treats and theme unlocks and their goals, then publish.
+7. **Delete** on a published unit removes it from `public/packs` on your computer. On a phone,
+   the student removes it herself (Settings → 我的單元 → 移除), which also deletes its progress.
 
-Publishing updates the files in `public/`. To send them to phones, commit and push:
-GitHub Actions rebuilds the site within a few minutes (or send the downloaded file instead).
+Phones get units and rewards only as files: tick units in the list and **Export** (optionally with
+rewards) to get one file, or use **Download file** inside a unit. Send it by AirDrop or LINE, and the
+student imports it in Settings → 匯入檔案, which adds everything in the file at once. Importing a newer file for the same unit replaces the old one.
+Automatic updates will come back once there is an online database.
 
 ## Hosting (GitHub Pages)
 
@@ -43,15 +47,14 @@ To install it on a phone, open that link once while online, then:
 - **iPhone (Safari):** Share → Add to Home Screen. Open it from the home screen from then on.
 - **Android (Chrome):** menu → Install app (or Add to Home screen).
 
-After that it works offline. It checks for new units each time it opens with internet.
+After that it works offline.
 
-> The repository is public, so anything committed in `public/packs` is public too. Keep units
-> made from copyrighted textbook scans out of it (share them as downloaded files instead), or
-> make the repository private (GitHub Pages on a private repo needs a paid plan).
+> The repository is public. `public/packs` is git-ignored so units made from copyrighted
+> textbook scans never get committed; share them as downloaded files instead.
 
 ## Content files
 
-Everything the tutor controls is static JSON in `public/`:
+Everything the tutor controls is JSON in `public/` on your computer:
 
 | File | What it is |
 |---|---|
@@ -59,20 +62,23 @@ Everything the tutor controls is static JSON in `public/`:
 | `public/packs/<unit>.json` | A unit: words, phrases, grammar, paragraphs, questions |
 | `public/config/rewards.json` | Your rewards and their goals |
 
-The phone downloads anything whose `version` is higher than what it has, each time
-the app opens online. **Bump the version** after editing a file. Students can also
-import a unit or rewards file directly (Settings → 匯入檔案), e.g. sent by AirDrop or LINE.
+`public/packs` stays on your computer (git-ignored). Publishing bumps the `version`;
+phones get the files when the student imports them (Settings → 匯入檔案).
 
 ### Unit format
 
-See `src/lib/types.ts` and `public/packs/unit-1.json`. Key ideas:
+See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
 
 - `items` (word/phrase) and `grammar` are defined once per unit. `official: true` =
   highlighted by the textbook → always shown and included in exam review.
 - `level` (1–6) is compared with the student's level slider; harder words get highlighted.
 - Each sentence's `marks` link text to an item (`ref`). Marks may nest
   (`"felt nervous"` → grammar, `"nervous"` → word). Use `nth` for repeated text.
+- `zh` holds meanings only. Irregular forms go in `forms` (`"stole, stolen"`, `"pl. identities"`) and
+  collocations, word parts or tips in `note`; grammar points can have a `note` memory tip.
+  The card back shows them on their own small lines.
 - `cards` per paragraph = the card order for that day's 撒種 step.
+- `questions` per paragraph is a bank of 10; each session quizzes 3 picked at random.
 
 ### Rewards
 

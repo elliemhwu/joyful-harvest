@@ -44,3 +44,5 @@ table.items .input { width: 100%; padding: 6px 8px; }
 .icon-pick { display: inline-flex; gap: 4px; }
 .icon-pick button { background: var(--bg); border: 1.5px solid transparent; border-radius: 10px; padding: 6px; color: var(--gold); display: inline-flex; }
 .icon-pick button.on { border-color: var(--accent); }
+.export-bar { padding: 0 4px; }
+.row-card input[type=checkbox], .export-bar input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }

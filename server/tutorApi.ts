@@ -30,6 +30,8 @@ const Extracted = z.object({
     level: z.number().int(),
     official: z.boolean(),
     example: z.string(),
+    forms: z.string(),
+    note: z.string(),
   })),
   grammar: z.array(z.object({
     id: z.string(),
@@ -38,6 +40,7 @@ const Extracted = z.object({
     zh: z.string(),
     examples: z.array(z.string()),
     official: z.boolean(),
+    note: z.string(),
   })),
   paragraphs: z.array(z.object({
     sentences: z.array(z.object({
@@ -60,20 +63,22 @@ type Extracted = z.infer<typeof Extracted>
 
 const SYSTEM = `You prepare English study material for a Taiwanese student who finds English hard. A tutor sends you scans of one textbook unit, and sometimes the school's vocabulary list or vocabulary handbook pages for that unit. Turn them into one study unit for an offline phone app.
 
-How the app uses your output: each day the student memorizes one paragraph's cards, then reads that paragraph and taps highlighted text for help, then answers 2-3 questions. Before exams she reviews the unit's official items.
+How the app uses your output: each day the student memorizes one paragraph's cards, then reads that paragraph and taps highlighted text for help, then answers 3 questions picked at random from that paragraph's question bank. Before exams she reviews the unit's official items.
 
 Content rules:
 - paragraphs: the textbook's reading passage, transcribed exactly (fix only OCR noise), split as the textbook splits it. Leave out page furniture such as headers, page numbers and exercise instructions. Dialogues: one paragraph per natural chunk of 3-6 lines.
 - sentences: split each paragraph into sentences. zh is a natural Traditional Chinese translation as used in Taiwan, written for a junior-high reader.
 - items (words and phrases) and grammar: include everything the textbook, vocabulary list or handbook highlights (official: true), plus other words and phrases from the passage above the student's level (official: false). Do not add items at or below her level unless they are official.
 - level: 1-6 using the CEEC (大考中心) 6-level word list. Phrases get the level of their hardest word.
-- zh for items: the meaning in this passage first; add a second common meaning only if it helps.
+- zh for items: the meaning in this passage first; add a second common meaning only if it helps. Meanings only, with no parentheses: forms and notes have their own fields.
+- forms: irregular forms the student must memorize, e.g. "stole, stolen" (past, past participle) or "pl. identities". Empty string for regular words.
+- note: one short line in Traditional Chinese that helps her remember or use the item: a collocation from the textbook or handbook (e.g. "ask for guidance 尋求指引"), a word part (e.g. "un- 不 + certain 確定"), or a related form (e.g. "publisher 出版商"). Empty string if nothing helps.
 - example: one short, simple sentence that is not from the passage. Use an empty string if there is nothing good.
-- grammar: the patterns the handbook or textbook teaches for this unit, plus at most 2 more the passage clearly needs. name is short (e.g. "used to + V"), pattern is a formula (e.g. "S + used to + 原形動詞"), zh explains it in 1-2 plain sentences, examples are 2 short sentences.
+- grammar: the patterns the handbook or textbook teaches for this unit, plus at most 2 more the passage clearly needs. name is short (e.g. "used to + V"), pattern is a formula (e.g. "S + used to + 原形動詞"), zh explains it in 1-2 plain sentences, note is a short memory tip (e.g. "ever ＝ 曾經"), examples are 2 short sentences.
 - ids: lowercase kebab-case, prefixed w- (word), p- (phrase), g- (grammar), e.g. w-nervous, p-give-up, g-too-to. Each id is unique.
 - marks: for every item or grammar point in a sentence, add a mark whose text is an exact substring of that sentence (the inflected form as it appears, e.g. "pretended") and whose ref is the item id. For grammar, mark the shortest span that shows the pattern (e.g. "too shy to"). Marks may overlap.
 - cards: the ids to memorize before reading that paragraph, in a sensible learning order (grammar points first, then words in reading order). Each item appears in the cards of the first paragraph that uses it.
-- questions: 2-3 per paragraph, about that paragraph only. Use at least one "choice" question (4 options, answer = index of the correct option, chunks empty) checking meaning or grammar, and one "order" question (chunks = 3-5 pieces of a key sentence in the correct order, options empty, answer 0). Prompts may be in English or Chinese, at her level.
+- questions: exactly 10 per paragraph, about that paragraph only; the app asks a random 3 each time, so each question must stand on its own. Mix: about 4 "choice" questions on what the paragraph says, about 3 "choice" questions on this paragraph's words, phrases or grammar (4 options, answer = index of the correct option, chunks empty), and about 3 "order" questions (chunks = 3-5 pieces of a key sentence in the correct order, options empty, answer 0). Vary which option is correct. Prompts may be in English or Chinese, at her level.
 - notes: anything the tutor should check (unreadable parts, guesses, pages that didn't belong). Empty string if none.
 
 Accuracy matters more than volume: a wrong translation teaches the wrong thing. When unsure, say so in notes.`
@@ -110,6 +115,9 @@ async function handle(req: IncomingMessage, res: ServerResponse, env: Record<str
   }
   if (route === '/api/tutor/publish' && req.method === 'POST') {
     return send(res, 200, await publish(await readJson(req)))
+  }
+  if (route === '/api/tutor/delete' && req.method === 'POST') {
+    return send(res, 200, await deleteUnit((await readJson(req)).id))
   }
   send(res, 404, { error: 'Not found' })
 }
@@ -190,10 +198,11 @@ function toUnit(x: Extracted, unitId: string, title?: string) {
       items: x.items.map(i => ({
         id: i.id, kind: i.kind, text: i.text, zh: i.zh, level: clampLevel(i.level),
         ...(i.pos && { pos: i.pos }), ...(i.official && { official: true }), ...(i.example && { example: i.example }),
+        ...(i.forms && { forms: i.forms }), ...(i.note && { note: i.note }),
       })),
       grammar: x.grammar.map(g => ({
         id: g.id, kind: 'grammar' as const, name: g.name, pattern: g.pattern, zh: g.zh,
-        examples: g.examples, ...(g.official && { official: true }),
+        examples: g.examples, ...(g.official && { official: true }), ...(g.note && { note: g.note }),
       })),
       paragraphs: x.paragraphs.map((p, pi) => {
         const pid = `${unitId}-p${pi + 1}`
@@ -214,7 +223,8 @@ function toUnit(x: Extracted, unitId: string, title?: string) {
 async function mockExtract(body: ExtractRequest) {
   checkUnitId(body.unitId)
   await new Promise(r => setTimeout(r, 1500))
-  const sample = JSON.parse(await fs.readFile(path.join(PUBLIC, 'packs', 'unit-1.json'), 'utf8'))
+  // Kept outside public/ so deleting the sample unit from the app doesn't break mock mode.
+  const sample = JSON.parse(await fs.readFile(path.resolve('server', 'sample-unit.json'), 'utf8'))
   const rename = (s: string) => s.replace(/^u1-/, `${body.unitId}-`)
   for (const p of sample.paragraphs) {
     p.id = rename(p.id)
@@ -251,6 +261,19 @@ async function publish(body: { unit?: { id: string; title: string }; rewards?: {
     return { version }
   }
   throw new Error('Nothing to publish')
+}
+
+/** Takes a unit out of the manifest and deletes its file; phones drop it on their next sync. */
+async function deleteUnit(id: string) {
+  checkUnitId(id)
+  const indexPath = path.join(PUBLIC, 'packs', 'index.json')
+  const index = JSON.parse(await fs.readFile(indexPath, 'utf8'))
+  const entry = index.units.find((u: { id: string }) => u.id === id)
+  if (!entry) throw new Error(`No unit ${id}`)
+  index.units = index.units.filter((u: { id: string }) => u.id !== id)
+  await writeJson(indexPath, index)
+  await fs.rm(path.join(PUBLIC, entry.url), { force: true })
+  return { deleted: id }
 }
 
 function checkUnitId(id: string) {

@@ -27,6 +27,10 @@ export function publishUnit(unit: Unit) {
   return post<{ version: number }>('api/tutor/publish', { unit })
 }
 
+export function deleteUnit(id: string) {
+  return post<{ deleted: string }>('api/tutor/delete', { id })
+}
+
 export function publishRewards(rewards: RewardsConfig) {
   return post<{ version: number }>('api/tutor/publish', { rewards })
 }

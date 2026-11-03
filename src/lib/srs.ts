@@ -1,5 +1,5 @@
 import { createEmptyCard, fsrs, Rating, State, type Grade } from 'ts-fsrs'
-import { db, logActivity, type CardRow } from './db'
+import { db, getKv, logActivity, setKv, type CardRow } from './db'
 
 const scheduler = fsrs({ enable_fuzz: true })
 
@@ -11,6 +11,9 @@ export async function rate(itemId: string, unitId: string, grade: Grade) {
   const { card } = scheduler.next(existing ?? createEmptyCard(now), now, grade)
   await db.cards.put({ ...card, itemId, unitId })
   await logActivity('cards')
+  // "Hard" puts a card on the unit's hard pile; remembering it anywhere takes it off.
+  if (grade === Rating.Hard) await setHard(unitId, itemId, true)
+  else if (grade === Rating.Good || grade === Rating.Easy) await setHard(unitId, itemId, false)
 }
 
 export async function dueCards(now = new Date()): Promise<CardRow[]> {
@@ -20,4 +23,17 @@ export async function dueCards(now = new Date()): Promise<CardRow[]> {
 /** A word counts as harvested once it survives a week+ between reviews. */
 export function isMastered(card: CardRow) {
   return card.state === State.Review && card.stability >= 7
+}
+
+export const HARD_PREFIX = 'hard:'
+
+export function hardItems(unitId: string) {
+  return getKv<string[]>(HARD_PREFIX + unitId, [])
+}
+
+async function setHard(unitId: string, itemId: string, on: boolean) {
+  const ids = await hardItems(unitId)
+  const has = ids.includes(itemId)
+  if (on && !has) await setKv(HARD_PREFIX + unitId, [...ids, itemId])
+  if (!on && has) await setKv(HARD_PREFIX + unitId, ids.filter(id => id !== itemId))
 }
