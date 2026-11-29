@@ -13,6 +13,26 @@ export function itemTitle(item: StudyItem) {
 }
 
 /**
+ * What to read aloud for a word or phrase, like Quizlet: just the term, with
+ * "…" gaps dropped, sb/sth read as words, and "a / b" read as "a or b".
+ */
+export function termSpeech(text: string) {
+  return text
+    .replace(/sb\/sth/gi, 'something')
+    .replace(/\bsb\b/gi, 'somebody')
+    .replace(/\bsth\b/gi, 'something')
+    .replace(/…|\.\.\./g, ' ')
+    .replace(/\s*\/\s*/g, ' or ')
+    .replace(/[()]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function kindLabel(item: StudyItem) {
+  return item.kind === 'grammar' ? '文法 grammar' : item.kind === 'phrase' ? '片語 phrase' : '單字 word'
+}
+
+/**
  * Whether a mark is highlighted for this student. Grammar and textbook
  * highlights always show; other words only above her level. Everything stays
  * tappable either way.

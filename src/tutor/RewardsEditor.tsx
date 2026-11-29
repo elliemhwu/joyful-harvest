@@ -1,32 +1,34 @@
 import { useState } from 'react'
-import { goalText } from '../lib/progress'
+import { goalText, normalizeGoal } from '../lib/progress'
 import { THEMES } from '../lib/themes'
-import type { Reward, RewardGoal, RewardsConfig, Unit } from '../lib/types'
+import { CATEGORIES, type Reward, type RewardGoal, type RewardsConfig, type UnitCategory } from '../lib/types'
 import { Icon } from '../ui'
 import { download, publishRewards } from './api'
 
 const ICONS = ['cake', 'cup', 'gift', 'star', 'palette', 'leaf', 'sprout', 'book']
-const GOALS: { type: RewardGoal['type']; label: string }[] = [
+type GoalType = ReturnType<typeof normalizeGoal>['type']
+const GOALS: { type: GoalType; label: string }[] = [
   { type: 'streak', label: 'Study streak (days)' },
   { type: 'paragraphs', label: 'Paragraphs finished' },
   { type: 'wordsMastered', label: 'Words harvested' },
-  { type: 'unitComplete', label: 'Unit finished' },
+  { type: 'unitsComplete', label: 'Units finished' },
 ]
 
-function defaultGoal(type: RewardGoal['type'], units: Unit[]): RewardGoal {
+function defaultGoal(type: GoalType): RewardGoal {
   switch (type) {
     case 'streak': return { type, days: 7 }
     case 'paragraphs': return { type, count: 5 }
     case 'wordsMastered': return { type, count: 30 }
-    case 'unitComplete': return { type, unitId: units[0]?.id ?? '' }
+    case 'unitsComplete': return { type, category: 'textbook', count: 1 }
   }
 }
 
 /** Your rewards: real-life treats (coupons) and theme unlocks, with the goal for each. */
-export default function RewardsEditor({ config, units, onPublished }: {
-  config: RewardsConfig; units: Unit[]; onPublished: () => void
+export default function RewardsEditor({ config, onPublished }: {
+  config: RewardsConfig; onPublished: () => void
 }) {
-  const [rewards, setRewards] = useState<Reward[]>(config.rewards)
+  // Older configs named a specific unit; students use different units, so goals count units instead.
+  const [rewards, setRewards] = useState<Reward[]>(() => config.rewards.map(r => ({ ...r, goal: normalizeGoal(r.goal) })))
   const [dirty, setDirty] = useState(false)
 
   const change = (i: number, patch: Partial<Reward>) => {
@@ -61,7 +63,7 @@ export default function RewardsEditor({ config, units, onPublished }: {
           <button className="btn primary" onClick={publish} disabled={!dirty}>Publish</button>
         </div>
       </div>
-      <div className="muted small">Rewards are for effort, never scores. A phone unlocks a reward the moment its goal is met, even offline. Coupons: tap 老師確認兌換 on her phone when you hand over the treat.</div>
+      <div className="muted small">Rewards are for effort, never scores. A phone unlocks a reward the moment its goal is met, even offline. Coupons: tap 老師確認兌換 on her phone when you hand over the treat. Unit goals count finished units (課文 and 課外閱讀 separately), so they work whichever units a student has.</div>
 
       {rewards.map((r, i) => (
         <div key={r.id} className="card reward-edit">
@@ -97,22 +99,21 @@ export default function RewardsEditor({ config, units, onPublished }: {
 
           <div className="row gap wrap">
             <select className="input" value={r.goal.type} aria-label="Goal"
-              onChange={e => change(i, { goal: defaultGoal(e.target.value as RewardGoal['type'], units) })}>
+              onChange={e => change(i, { goal: defaultGoal(e.target.value as GoalType) })}>
               {GOALS.map(g => <option key={g.type} value={g.type}>{g.label}</option>)}
             </select>
-            {r.goal.type === 'unitComplete' ? (
-              <select className="input" value={r.goal.unitId} aria-label="Unit"
-                onChange={e => change(i, { goal: { type: 'unitComplete', unitId: e.target.value } })}>
-                {units.map(u => <option key={u.id} value={u.id}>{u.title}</option>)}
+            {r.goal.type === 'unitsComplete' && (
+              <select className="input" value={r.goal.category} aria-label="Unit type"
+                onChange={e => change(i, { goal: { ...r.goal, category: e.target.value as UnitCategory } as RewardGoal })}>
+                {(Object.keys(CATEGORIES) as UnitCategory[]).map(c => <option key={c} value={c}>{CATEGORIES[c]}</option>)}
               </select>
-            ) : (
-              <input className="input narrow" type="number" min={1} aria-label="Goal amount"
-                value={r.goal.type === 'streak' ? r.goal.days : r.goal.count}
-                onChange={e => {
-                  const n = Math.max(1, Number(e.target.value) || 1)
-                  change(i, { goal: r.goal.type === 'streak' ? { type: 'streak', days: n } : { ...r.goal, count: n } as RewardGoal })
-                }} />
             )}
+            <input className="input narrow" type="number" min={1} aria-label="Goal amount"
+              value={r.goal.type === 'streak' ? r.goal.days : r.goal.type === 'unitComplete' ? 1 : r.goal.count}
+              onChange={e => {
+                const n = Math.max(1, Number(e.target.value) || 1)
+                change(i, { goal: r.goal.type === 'streak' ? { type: 'streak', days: n } : { ...r.goal, count: n } as RewardGoal })
+              }} />
             <span className="muted small">→ {goalText(r.goal)}</span>
           </div>
         </div>

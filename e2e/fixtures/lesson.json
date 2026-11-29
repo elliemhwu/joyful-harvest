@@ -1,0 +1,40 @@
+{
+  "units": [
+    {
+      "id": "e2e-unit",
+      "version": 1,
+      "title": "Test Garden",
+      "titleZh": "測試花園",
+      "category": "textbook",
+      "items": [
+        { "id": "w-seed", "kind": "word", "text": "seed", "pos": "n.", "zh": "種子", "level": 2, "official": true },
+        { "id": "w-harvest", "kind": "word", "text": "harvest", "pos": "n.", "zh": "收成", "level": 3, "official": true },
+        { "id": "p-take-care", "kind": "phrase", "text": "take care of sb/sth", "zh": "照顧" }
+      ],
+      "grammar": [
+        { "id": "g-will", "kind": "grammar", "name": "will + V", "pattern": "S + will + V", "zh": "未來式", "examples": ["The seed will grow."] }
+      ],
+      "paragraphs": [
+        {
+          "id": "e2e-unit-p1",
+          "cards": ["w-seed", "w-harvest", "p-take-care", "g-will"],
+          "sentences": [
+            { "id": "s1", "text": "We take care of every seed.", "zh": "我們照顧每一顆種子。",
+              "marks": [{ "text": "take care of", "ref": "p-take-care" }, { "text": "seed", "ref": "w-seed" }] },
+            { "id": "s2", "text": "The harvest will be good.", "zh": "收成會很好。",
+              "marks": [{ "text": "harvest", "ref": "w-harvest" }, { "text": "will be", "ref": "g-will" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "version": 1,
+    "rewards": [
+      { "id": "r-first-unit", "title": "First textbook unit treat", "icon": "cake", "kind": "tutor",
+        "goal": { "type": "unitsComplete", "category": "textbook", "count": 1 } },
+      { "id": "r-first-magazine", "title": "First magazine treat", "icon": "star", "kind": "tutor",
+        "goal": { "type": "unitsComplete", "category": "magazine", "count": 1 } }
+    ]
+  }
+}

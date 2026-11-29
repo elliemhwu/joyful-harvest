@@ -2,11 +2,18 @@
 
 > 流淚撒種的，必歡呼收割。— 詩篇 126:5
 
-An offline-first English study PWA: one paragraph a day — memorize the cards (撒種),
+An offline-first English study PWA: one paragraph a day — learn the cards (撒種),
 read the paragraph with tap-to-explain help (閱讀), then self-check (檢查).
 Spaced-repetition review (澆水複習) and exam review (單字總複習: tick several units and review all their
 official words at once, grouped 課文 / 課外閱讀) on the side. On the home screen 課文 units come
 first, then 課外閱讀; the tutor sets each unit's type.
+
+撒種 works like Quizlet's Learn: each card is shown once, then asked as multiple choice
+(English → 中文), then typed (中文 → English; grammar skips typing). Questions come in rounds
+of 7 with a summary in between, and a miss comes back next round. Typed answers ignore case,
+punctuation and `sb/sth`, accept any `a / b` alternative, and forgive one typo in longer words.
+A card learned with no misses is scheduled as Good; otherwise Hard, which also puts it on the
+unit's 有點難 pile. Review (澆水複習, 單字總複習) still uses flip cards.
 
 ## Run
 
@@ -15,7 +22,13 @@ npm install
 npm run dev        # development
 npm run build      # production build in dist/
 npm run preview    # serve dist/ (service worker + offline)
+npm test           # unit tests (Vitest): learn flow, answer checking, reward goals, sorting
+npm run e2e        # end-to-end (Playwright, phone-sized Chromium) against the dev server
 ```
+
+The first `npm run e2e` on a machine needs `npx playwright install chromium`. The e2e tests
+import `e2e/fixtures/lesson.json` (a tiny made-up unit) and stub tutor files, so they never
+need `public/packs/` or an API key, and never publish anything.
 
 ## Tutor mode
 
@@ -93,8 +106,12 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
 
 - `kind`: `tutor` (a real-life coupon; you tap 老師確認兌換 on her phone when redeemed)
   or `theme` (unlocks `themeId`: `ocean`, `peach`, `lofi`).
-- `goal.type`: `streak` (days), `paragraphs` (count), `unitComplete` (unitId),
-  `wordsMastered` (count — cards remembered for a week or more).
+- `goal.type`: `streak` (days), `paragraphs` (count),
+  `wordsMastered` (count — cards remembered for a week or more), or
+  `unitsComplete` (`category` + `count`): "finish the Nth 課文 unit" (`textbook`) or
+  "finish N 課外閱讀 units" (`magazine`). It counts units, not specific ones, so the same
+  rewards work for students on different units; textbook and magazine units count separately.
+  The older `unitComplete` (unitId) still works and is read as the 1st textbook unit.
 - Icons: `cake`, `cup`, `gift`, `star`, `palette`, `leaf`, `sprout`, `book`.
 
 Streaks forgive one missed day per week, and rewards are for effort, never scores.
@@ -102,8 +119,10 @@ Streaks forgive one missed day per week, and rewards are for effort, never score
 ## Structure
 
 ```
-src/lib/      types, db (IndexedDB via Dexie), srs (FSRS), streak, progress/rewards, sync, themes, speech
-src/screens/  Home, Session (learn → read → check), CardDeck, ReadView, Check, Review, Exam, Rewards, Settings
+src/lib/      types, db (IndexedDB via Dexie), srs (FSRS), learn (Quizlet-style rounds), goals + progress
+              (rewards), streak, sync, themes, speech; *.test.ts beside the code
+src/screens/  Home, Session (learn → read → check), Learn, CardDeck, ReadView, Check, Review, Exam, Rewards, Settings
+e2e/          Playwright specs and fixtures
 ```
 
 Every stored record is per-student, ready to sync to a real backend (e.g. Supabase) when accounts arrive.

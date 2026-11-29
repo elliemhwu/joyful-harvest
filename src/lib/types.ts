@@ -87,8 +87,10 @@ export interface PackManifest {
 export type RewardGoal =
   | { type: 'streak'; days: number }
   | { type: 'paragraphs'; count: number }
-  | { type: 'unitComplete'; unitId: string }
+  | { type: 'unitsComplete'; category: UnitCategory; count: number }
   | { type: 'wordsMastered'; count: number }
+  /** Legacy (rewards v2): one named unit. Read as "1st 課文 unit finished". */
+  | { type: 'unitComplete'; unitId: string }
 
 export interface Reward {
   id: string

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { RewardsConfig, Unit } from '../lib/types'
-import { Icon } from '../ui'
+import { categoryOf } from '../lib/content'
+import { CategoryIcon, Icon } from '../ui'
 import { deleteUnit, download, loadDraft, loadPublished, saveDraft, status } from './api'
 import Import from './Import'
 import RewardsEditor from './RewardsEditor'
@@ -113,7 +114,7 @@ export default function TutorApp() {
           {published?.units.map(u => (
             <div key={u.id} className="card row-card">
               <input type="checkbox" aria-label={`Select ${u.title}`} checked={picked.has(u.id)} onChange={() => togglePick(u.id)} />
-              <Icon name="book" />
+              <CategoryIcon category={categoryOf(u)} />
               <span className="grow">
                 <span className="tile-title">{u.title} {u.titleZh}</span>
                 <span className="muted small"> · {u.id} · v{u.version} · {u.paragraphs.length} paragraphs · {u.items.length + u.grammar.length} items</span>
@@ -155,7 +156,7 @@ export default function TutorApp() {
       )}
 
       {view.name === 'rewards' && published && (
-        <RewardsEditor config={published.rewards} units={published.units} onPublished={refresh} />
+        <RewardsEditor config={published.rewards} onPublished={refresh} />
       )}
     </div>
   )

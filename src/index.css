@@ -134,3 +134,15 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .unit-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .nowrap { white-space: nowrap; flex: none; }
 .check { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
+
+/* Learn (Quizlet-style) */
+.learn-meta { display: flex; gap: 12px; }
+.learn-meta span:last-child { margin-left: auto; }
+.learn-prompt { min-height: 200px; }
+.learn-tag { font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: .04em; }
+.zh-prompt { font-size: 26px; }
+.learn-input { font-size: 20px; padding: 14px; }
+.option:disabled { opacity: 1; cursor: default; }
+.result-mark { font-weight: 700; width: 1em; text-align: center; }
+.result-mark.right { color: var(--correct); }
+.result-mark.wrong { color: var(--wrong); }

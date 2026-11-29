@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Grade } from 'ts-fsrs'
-import { itemTitle } from '../lib/content'
+import { itemTitle, kindLabel, termSpeech } from '../lib/content'
 import { speak } from '../lib/speech'
 import { rate, Rating } from '../lib/srs'
 import type { StudyItem } from '../lib/types'
@@ -46,7 +46,8 @@ export default function CardDeck({ cards, onDone }: { cards: DeckCard[]; onDone:
     else setQueue(next)
   }
 
-  const say = item.kind === 'grammar' ? item.examples?.[0] : item.text
+  // Words read just the term; grammar has no speakable name, so it reads its example sentence.
+  const say = item.kind === 'grammar' ? item.examples?.[0] : termSpeech(item.text)
 
   return (
     <div className="stack">
@@ -63,7 +64,7 @@ export default function CardDeck({ cards, onDone }: { cards: DeckCard[]; onDone:
       </button>
 
       {say && (
-        <button className="btn ghost" onClick={() => speak(say)}><Icon name="volume" /> 聽發音</button>
+        <button className="btn ghost" onClick={() => speak(say)}><Icon name="volume" /> {item.kind === 'grammar' ? '聽例句' : '聽發音'}</button>
       )}
 
       {flipped ? (
@@ -84,6 +85,3 @@ export default function CardDeck({ cards, onDone }: { cards: DeckCard[]; onDone:
   )
 }
 
-function kindLabel(item: StudyItem) {
-  return item.kind === 'grammar' ? '文法 grammar' : item.kind === 'phrase' ? '片語 phrase' : '單字 word'
-}

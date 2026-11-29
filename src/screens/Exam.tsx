@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { useApp } from '../App'
 import { db } from '../lib/db'
-import { categoryOf, itemMap, itemTitle, officialItems, sortUnits } from '../lib/content'
+import { categoryOf, itemMap, itemTitle, officialItems, sortUnits, termSpeech } from '../lib/content'
 import { speak } from '../lib/speech'
 import { hardItems } from '../lib/srs'
 import { CATEGORIES, type StudyItem, type UnitCategory } from '../lib/types'
@@ -166,7 +166,7 @@ function UnitDeck({ cards, title, doneText, empty, onBack }: {
                   <span className="muted small"> {item.zh}</span>
                 </span>
                 {item.kind !== 'grammar' && (
-                  <button className="icon-btn" aria-label="發音" onClick={() => speak(item.text)}><Icon name="volume" size={18} /></button>
+                  <button className="icon-btn" aria-label="發音" onClick={() => speak(termSpeech(item.text))}><Icon name="volume" size={18} /></button>
                 )}
               </div>
             ))}

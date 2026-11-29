@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useApp } from '../App'
 import { db } from '../lib/db'
-import { isHighlighted, itemMap, itemTitle } from '../lib/content'
+import { isHighlighted, itemMap, itemTitle, termSpeech } from '../lib/content'
 import { speak } from '../lib/speech'
 import type { Paragraph, Sentence, StudyItem, Unit } from '../lib/types'
 import { Icon } from '../ui'
@@ -98,7 +98,7 @@ export default function ReadView({ unit, paragraph, onDone }: {
           <div className="row">
             <span className="h2">{itemTitle(selected.item)}</span>
             <button className="icon-btn" aria-label="發音"
-              onClick={() => speak(selected.item.kind === 'grammar' ? selected.item.examples?.[0] ?? '' : selected.item.text)}>
+              onClick={() => speak(selected.item.kind === 'grammar' ? selected.item.examples?.[0] ?? '' : termSpeech(selected.item.text))}>
               <Icon name="volume" />
             </button>
           </div>

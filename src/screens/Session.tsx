@@ -5,8 +5,8 @@ import { db, logActivity } from '../lib/db'
 import { itemMap, paragraphName, pickQuiz } from '../lib/content'
 import type { StudyItem } from '../lib/types'
 import { Icon, TopBar } from '../ui'
-import CardDeck from './CardDeck'
 import Check from './Check'
+import Learn from './Learn'
 import ReadView from './ReadView'
 
 type Step = 'learn' | 'read' | 'check' | 'done'
@@ -62,7 +62,7 @@ export default function Session({ unitId, paragraphId }: { unitId: string; parag
       )}
 
       {step === 'learn' && (cards.length
-        ? <CardDeck cards={cards} onDone={() => setStep('read')} />
+        ? <Learn cards={cards} pool={[...unit.items, ...unit.grammar]} onDone={() => setStep('read')} />
         : <button className="btn primary" onClick={() => setStep('read')}>開始閱讀</button>)}
       {step === 'read' && <ReadView unit={unit} paragraph={paragraph} onDone={afterRead} />}
       {step === 'check' && <Check questions={quiz} onDone={finish} />}
