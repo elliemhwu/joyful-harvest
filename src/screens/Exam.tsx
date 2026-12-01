@@ -2,12 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { useApp } from '../App'
 import { db } from '../lib/db'
-import { categoryOf, itemMap, itemTitle, officialItems, sortUnits, termSpeech } from '../lib/content'
+import { itemMap, itemTitle, officialItems, sortUnits, termSpeech } from '../lib/content'
 import { speak } from '../lib/speech'
 import { hardItems } from '../lib/srs'
-import { CATEGORIES, type StudyItem, type UnitCategory } from '../lib/types'
-import { CategoryIcon, Icon, TopBar } from '../ui'
+import type { StudyItem } from '../lib/types'
+import { Icon, TopBar } from '../ui'
 import Flashcards, { type DeckCard } from './Flashcards'
+import UnitPicker from './UnitPicker'
 
 /** Before the exam: the textbook's official words, phrases, and grammar, for one unit or several at once. */
 export default function Exam({ unitId }: { unitId?: string }) {
@@ -34,22 +35,6 @@ export default function Exam({ unitId }: { unitId?: string }) {
     )
   }
 
-  const toggle = (id: string) => setPicked(prev => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
-  // A group header ticks or clears that whole group and leaves the other group as it is.
-  const toggleGroup = (ids: string[]) => setPicked(prev => {
-    const next = new Set(prev)
-    const all = ids.every(id => next.has(id))
-    ids.forEach(id => all ? next.delete(id) : next.add(id))
-    return next
-  })
-  const groups = (Object.keys(CATEGORIES) as UnitCategory[])
-    .map(c => ({ category: c, units: units.filter(u => categoryOf(u.data) === c) }))
-    .filter(g => g.units.length > 0)
   const start = () => {
     // The same word can be official in two units; review it once.
     const seen = new Set<string>()
@@ -68,35 +53,7 @@ export default function Exam({ unitId }: { unitId?: string }) {
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title="單字總複習 Exam review" />
       <div className="muted small">勾選考試範圍，一次複習裡面所有的官方單字、片語和句型。</div>
-      {groups.map(g => {
-        const ids = g.units.map(u => u.id)
-        const count = ids.filter(id => picked.has(id)).length
-        return (
-          <div key={g.category} className="stack">
-            <div className="row">
-              <span className="unit-head">
-                <CategoryIcon category={g.category} />
-                <span className="section-title">{CATEGORIES[g.category]} · 已選 {count} / {ids.length}</span>
-              </span>
-              <button className="btn small-btn" onClick={() => toggleGroup(ids)}>
-                {count === ids.length ? '取消全選' : `全選${CATEGORIES[g.category]}`}
-              </button>
-            </div>
-            <div className="card list">
-              {g.units.map(u => (
-                <label key={u.id} className="list-row">
-                  <input type="checkbox" className="check" checked={picked.has(u.id)} onChange={() => toggle(u.id)} />
-                  <span className="grow tile-title">{u.data.title}</span>
-                  <span className="muted small">{officialItems(u.data).length} 項</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        )
-      })}
-      {picked.size > 0 && (
-        <button className="btn small-btn ghost" onClick={() => setPicked(new Set())}>全部清除</button>
-      )}
+      <UnitPicker units={units} picked={picked} setPicked={setPicked} count={u => `${officialItems(u).length} 項`} />
       <button className="btn primary" disabled={picked.size === 0} onClick={start}>
         開始總複習（{picked.size} 個單元 · {total} 項）
       </button>

@@ -1,0 +1,365 @@
+/**
+ * 測驗: 單字抽考 (one kind of vocabulary question) and 綜合測驗 (a school-style
+ * quiz mixing every kind). Questions come from the textbook's official words and
+ * phrases in the units the student picks. Pure logic, no React or DB.
+ */
+
+import type { LexItem, Unit } from './types'
+
+export interface Src { item: LexItem; unitId: string }
+
+export type QuizKind = 'enzh' | 'zhen' | 'spell' | 'forms' | 'cloze' | 'phrase' | 'order'
+
+/** In the order a 綜合測驗 asks them, like the sections of a school quiz. */
+export const KINDS: { kind: QuizKind; label: string }[] = [
+  { kind: 'enzh', label: '看英文選中文' },
+  { kind: 'zhen', label: '看中文選英文' },
+  { kind: 'spell', label: '看中文拼英文' },
+  { kind: 'forms', label: '單字變化' },
+  { kind: 'cloze', label: '例句挖空' },
+  { kind: 'phrase', label: '片語填空' },
+  { kind: 'order', label: '段落排序' },
+]
+export const kindLabel = (k: QuizKind) => KINDS.find(x => x.kind === k)!.label
+
+/** A piece of an example sentence; blanks are hidden until answered. */
+export interface Part { text: string; blank?: boolean }
+
+export type QuizQuestion =
+  | { id: string; kind: 'enzh' | 'zhen'; src: Src; options: string[]; answer: number }
+  | { id: string; kind: 'phrase'; src: Src; parts: Part[]; options: string[]; answer: number }
+  | { id: string; kind: 'spell'; src: Src; hint: string }
+  | { id: string; kind: 'cloze'; src: Src; parts: Part[]; answer: string; hint: string }
+  | { id: string; kind: 'forms'; src: Src; base: string; labels: string[]; answers: string[] }
+  | { id: string; kind: 'order'; unitId: string; title: string; sentences: string[]; shuffled: number[] }
+
+type Rng = () => number
+
+export function shuffle<T>(list: T[], rng: Rng = Math.random): T[] {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+// ---------- Answers ----------
+
+/** Lower case, straight quotes, single spaces, no punctuation at the ends. */
+export function norm(s: string) {
+  return s.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
+    .replace(/^[.,!?;:"“”]+|[.,!?;:"“”]+$/g, '').trim()
+}
+
+// ---------- Phrase notation ----------
+// Phrases are written like "take … into consideration", "mistake A for B",
+// "prohibit sb/sth from N/V-ing", "compared with / to…", "throw away… / throw… away".
+
+const PLACEHOLDER = /^(…|A|B|S|N|V|V-ing|N\/V-ing|sb|sth|sb\/sth|one's|one’s|\+)$/
+const ARTICLES = new Set(['a', 'an', 'the'])
+
+/** Words of one way of saying the phrase; placeholders stay as they are. */
+function words(text: string) {
+  return text
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[　-鿿＀-￯]+/g, ' ')
+    .replace(/\.\.\.|…/g, ' … ')
+    .replace(/,/g, ' ')
+    .split(/\s+/).filter(Boolean)
+}
+
+/** Every way the phrase can be said, e.g. "compared with / to…" → compared with, compared to. */
+export function phraseAlts(text: string): string[][] {
+  const [left, right] = text.split(/\s+\/\s+/)
+  const L = words(left)
+  if (right === undefined) return [L]
+  const R = words(right)
+  if (R[0]?.toLowerCase() === L[0]?.toLowerCase()) return [L, R]
+  return [[...L, ...R.slice(1)], [...L.slice(0, -1), ...R]]
+}
+
+const isPlaceholder = (w: string) => PLACEHOLDER.test(w)
+export const keywords = (alt: string[]) => alt.filter(w => !isPlaceholder(w)).map(w => norm(w))
+
+/** "m______ A f__ B": the first letter of each word, the rest as gaps. */
+export function letterHint(text: string) {
+  return phraseAlts(text)[0].map(w => isPlaceholder(w) ? w : w[0] + '_'.repeat(Math.max(0, w.length - 1))).join(' ')
+}
+
+/** Whether a typed answer spells the word or phrase (placeholders like sb/sth may be left out). */
+export function spelledRight(typed: string, item: LexItem) {
+  const got = words(norm(typed)).filter(w => !isPlaceholder(w)).map(norm)
+  return phraseAlts(item.text).some(alt => {
+    const want = keywords(alt)
+    return want.length === got.length && want.every((w, i) => w === got[i])
+  })
+}
+
+// ---------- Word forms ----------
+
+// Little words that never change form (so "a" doesn't match "as").
+const FIXED = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'as', 'into', 'onto',
+  'up', 'down', 'out', 'off', 'over', 'back', 'away', 'through', 'and', 'than', 'not', 'no', 'if', 'though', 'beyond'])
+const BE = ['be', 'am', 'is', 'are', 'was', 'were', 'been', 'being']
+// Common irregular verbs, so phrases without forms entered still match their examples.
+const IRREGULAR: Record<string, string[]> = {
+  make: ['made'], take: ['took', 'taken'], give: ['gave', 'given'], go: ['went', 'gone'], come: ['came'],
+  get: ['got', 'gotten'], find: ['found'], lose: ['lost'], hold: ['held'], keep: ['kept'], bring: ['brought'],
+  think: ['thought'], buy: ['bought'], catch: ['caught'], teach: ['taught'], fall: ['fell', 'fallen'],
+  feel: ['felt'], leave: ['left'], lead: ['led'], let: [], put: [], set: [], cut: [], run: ['ran'],
+  see: ['saw', 'seen'], say: ['said'], tell: ['told'], speak: ['spoke', 'spoken'], break: ['broke', 'broken'],
+  choose: ['chose', 'chosen'], drive: ['drove', 'driven'], write: ['wrote', 'written'], grow: ['grew', 'grown'],
+  know: ['knew', 'known'], throw: ['threw', 'thrown'], blow: ['blew', 'blown'], wear: ['wore', 'worn'],
+  tear: ['tore', 'torn'], win: ['won'], sweep: ['swept'], sell: ['sold'], send: ['sent'], spend: ['spent'],
+  build: ['built'], stand: ['stood'], understand: ['understood'], meet: ['met'], pay: ['paid'], lay: ['laid'],
+  begin: ['began', 'begun'], show: ['shown'], fight: ['fought'], seek: ['sought'], shed: [], have: ['has', 'had'],
+  do: ['does', 'did', 'done'], stick: ['stuck'], hang: ['hung'], rise: ['rose', 'risen'], ride: ['rode', 'ridden'],
+}
+
+/** Spellings of a word in a sentence: -s, -ed, -ing and the like, plus any forms the tutor entered. */
+export function inflections(word: string, extra: string[] = []) {
+  const w = word.toLowerCase()
+  if (w === 'be') return new Set(BE)
+  if (FIXED.has(w)) return new Set([w])
+  const out = new Set([w, w + 's', w + 'es', w + 'd', w + 'ed', w + 'ing', ...(IRREGULAR[w] ?? []), ...extra.map(norm)])
+  if (w.endsWith('e')) out.add(w.slice(0, -1) + 'ing')
+  if (/[^aeiou]y$/.test(w)) ['ied', 'ies'].forEach(s => out.add(w.slice(0, -1) + s))
+  if (/[^aeiou][aeiou][^aeiouwxy]$/.test(w)) ['ed', 'ing'].forEach(s => out.add(w + w.at(-1) + s))
+  return out
+}
+
+/** The past forms or plural a word's forms give, e.g. "stole, stolen" or "pl. identities". */
+export function parseForms(item: LexItem): { base: string; labels: string[]; answers: string[] } | null {
+  const f = item.forms?.trim()
+  if (!f) return null
+  const plural = /^pl\.\s*/i.test(f)
+  const parts = f.replace(/^pl\.\s*/i, '').split(/\s*,\s*/).filter(Boolean)
+  if (!plural && parts.length === 2) {
+    const base = item.kind === 'phrase' ? words(item.text)[0] : item.text
+    return { base, labels: ['過去式', '過去分詞'], answers: parts }
+  }
+  if (parts.length === 1 && item.kind === 'word' && (plural || /n\./.test(item.pos ?? ''))) {
+    return { base: item.text, labels: ['複數'], answers: parts }
+  }
+  return null
+}
+
+const formsOf = (item: LexItem) => {
+  const f = parseForms(item)
+  return f && f.labels.length === 2 ? f.answers : []
+}
+
+// ---------- Example sentences ----------
+
+interface Tok { text: string; start: number; end: number }
+const tokens = (s: string): Tok[] =>
+  [...s.matchAll(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)].map(m => ({ text: m[0], start: m.index!, end: m.index! + m[0].length }))
+
+function partsOf(sentence: string, toks: Tok[], blanks: number[]): Part[] {
+  const parts: Part[] = []
+  let at = 0
+  for (const i of [...blanks].sort((a, b) => a - b)) {
+    const t = toks[i]
+    if (t.start > at) parts.push({ text: sentence.slice(at, t.start) })
+    parts.push({ text: t.text, blank: true })
+    at = t.end
+  }
+  if (at < sentence.length) parts.push({ text: sentence.slice(at) })
+  return parts
+}
+
+/** The example with the word blanked out, and the word as it appears there. */
+export function wordCloze(item: LexItem): { parts: Part[]; answer: string } | null {
+  if (item.kind !== 'word' || !item.example || /\s/.test(item.text.trim())) return null
+  const toks = tokens(item.example)
+  const forms = inflections(item.text, formsOf(item))
+  const i = toks.findIndex(t => forms.has(t.text.toLowerCase()))
+  if (i < 0) return null
+  return { parts: partsOf(item.example, toks, [i]), answer: toks[i].text }
+}
+
+/** The example with the phrase's words blanked out, wherever they fall. */
+export function phraseCloze(item: LexItem): Part[] | null {
+  if (item.kind !== 'phrase' || !item.example) return null
+  const toks = tokens(item.example)
+  const low = toks.map(t => t.text.toLowerCase())
+  const extra = formsOf(item)
+  for (const alt of phraseAlts(item.text)) {
+    const kw = keywords(alt)
+    if (!kw.some(w => !ARTICLES.has(w))) continue
+    const sets = kw.map((w, n) => n === 0 ? inflections(w, extra) : inflections(w))
+    for (let start = 0; start < toks.length; start++) {
+      const hit = match(low, kw, sets, start)
+      if (hit) return partsOf(item.example, toks, hit)
+    }
+  }
+  return null
+}
+
+/**
+ * Finds the keywords in order from `start`, a few words apart at most. An article
+ * ("a", "the") may be missing, but where it is there it sits right next to the
+ * following word, so "a change for the better" doesn't grab an unrelated "a".
+ */
+function match(low: string[], kw: string[], sets: Set<string>[], start: number): number[] | null {
+  const hit: number[] = []
+  let at = start
+  for (let n = 0; n < kw.length; n++) {
+    if (ARTICLES.has(kw[n])) {
+      const next = sets[n + 1]
+      if (low[at] === kw[n] && (!next || next.has(low[at + 1]))) { hit.push(at); at++ }
+      continue
+    }
+    if (hit.length === 0 && !sets[n].has(low[at])) return null
+    const limit = hit.length === 0 ? at : Math.min(low.length - 1, at + 6)
+    let found = -1
+    for (let j = at; j <= limit; j++) if (sets[n].has(low[j])) { found = j; break }
+    if (found < 0) return null
+    hit.push(found)
+    at = found + 1
+  }
+  return hit.length ? hit : null
+}
+
+// ---------- Building questions ----------
+
+const key = (s: Src) => `${s.item.kind}:${s.item.text.toLowerCase()}`
+
+/** Names, places and acronyms (France, Jean Valjean, UNESCO) aren't vocabulary to quiz. */
+export const isName = (item: LexItem) => item.kind === 'word' && /^[A-Z]/.test(item.text)
+
+/** The official words and/or phrases of the picked units, each once. */
+export function quizPool(units: { id: string; data: Unit }[], opts: { words: boolean; phrases: boolean }): Src[] {
+  const seen = new Set<string>()
+  return units.flatMap(u => u.data.items.filter(i => i.official && !isName(i)).map(item => ({ item, unitId: u.id })))
+    .filter(s => (s.item.kind === 'word' ? opts.words : opts.phrases))
+    .filter(s => !seen.has(key(s)) && !!seen.add(key(s)))
+}
+
+/** Three wrong options with different meanings, same kind first, same part of speech first. */
+function distractors(src: Src, field: (i: LexItem) => string, pool: Src[], rng: Rng, n = 3) {
+  const right = field(src.item)
+  const score = (s: Src) => (s.item.kind === src.item.kind ? 0 : 2) + (s.item.pos === src.item.pos ? 0 : 1)
+  const seen = new Set([right, src.item.zh])
+  const ranked = shuffle(pool, rng).sort((a, b) => score(a) - score(b))
+  const out: string[] = []
+  for (const s of ranked) {
+    const v = field(s.item)
+    if (seen.has(v) || seen.has(s.item.zh)) continue
+    seen.add(v); seen.add(s.item.zh)
+    out.push(v)
+    if (out.length === n) break
+  }
+  return out
+}
+
+function choice(src: Src, field: (i: LexItem) => string, pool: Src[], rng: Rng) {
+  const wrong = distractors(src, field, pool, rng)
+  if (wrong.length < 3) return null
+  const options = shuffle([field(src.item), ...wrong], rng)
+  return { options, answer: options.indexOf(field(src.item)) }
+}
+
+/**
+ * One question of a kind about an item, or null if the item can't make one
+ * (no example to blank, no forms, not enough other words for options).
+ * `pool` supplies the wrong options; pass every unit's items so there are enough.
+ */
+export function makeQuestion(kind: Exclude<QuizKind, 'order'>, src: Src, pool: Src[], rng: Rng = Math.random): QuizQuestion | null {
+  const id = `${kind}:${src.unitId}:${src.item.id}`
+  switch (kind) {
+    case 'enzh': { const c = choice(src, i => i.zh, pool, rng); return c && { id, kind, src, ...c } }
+    case 'zhen': { const c = choice(src, i => i.text, pool, rng); return c && { id, kind, src, ...c } }
+    case 'spell': return { id, kind, src, hint: letterHint(src.item.text) }
+    case 'forms': { const f = parseForms(src.item); return f && { id, kind, src, ...f } }
+    case 'cloze': {
+      const c = wordCloze(src.item)
+      return c && { id, kind, src, parts: c.parts, answer: c.answer, hint: c.answer[0] + '_'.repeat(c.answer.length - 1) }
+    }
+    case 'phrase': {
+      const parts = phraseCloze(src.item)
+      if (!parts) return null
+      const c = choice(src, i => i.text, pool.filter(s => s.item.kind === 'phrase'), rng)
+      return c && { id, kind, src, parts, ...c }
+    }
+  }
+}
+
+export interface ParagraphSrc { unitId: string; title: string; sentences: string[] }
+
+/** Up to five sentences in a row from a paragraph, shuffled (never already in order). */
+export function orderQuestion(p: ParagraphSrc, rng: Rng = Math.random, size = 5): QuizQuestion | null {
+  if (p.sentences.length < 3) return null
+  const len = Math.min(size, p.sentences.length)
+  const from = Math.floor(rng() * (p.sentences.length - len + 1))
+  const sentences = p.sentences.slice(from, from + len)
+  let shuffled = shuffle(sentences.map((_, i) => i), rng)
+  if (shuffled.every((v, i) => v === i)) shuffled = [...shuffled.slice(1), shuffled[0]]
+  return { id: `order:${p.unitId}:${from}:${sentences[0].slice(0, 20)}`, kind: 'order', unitId: p.unitId, title: p.title, sentences, shuffled }
+}
+
+export type VocabType = 'spell' | 'enzh' | 'zhen' | 'mix'
+export const VOCAB_TYPES: { type: VocabType; label: string }[] = [
+  { type: 'spell', label: '拼寫' }, { type: 'enzh', label: '英選中' }, { type: 'zhen', label: '中選英' }, { type: 'mix', label: '綜合' },
+]
+
+/** 單字抽考: up to n items from the pool, all one kind of question (or a random mix of the three). */
+export function vocabQuiz(pool: Src[], optionPool: Src[], type: VocabType, n: number, rng: Rng = Math.random): QuizQuestion[] {
+  const out: QuizQuestion[] = []
+  for (const src of shuffle(pool, rng)) {
+    if (out.length >= n) break
+    const kinds = type === 'mix' ? shuffle(['spell', 'enzh', 'zhen'] as const, rng) : [type]
+    const q = kinds.map(k => makeQuestion(k, src, optionPool, rng)).find(Boolean)
+    if (q) out.push(q)
+  }
+  return out
+}
+
+const WEIGHTS: Record<QuizKind, number> = { enzh: 3, zhen: 3, spell: 3, forms: 2, cloze: 3, phrase: 3, order: 1 }
+// Scarce kinds pick their items first so they aren't used up by the common ones.
+const FILL_ORDER: QuizKind[] = ['order', 'forms', 'phrase', 'cloze', 'spell', 'zhen', 'enzh']
+const TOP_UP: QuizKind[] = ['enzh', 'zhen', 'spell', 'cloze', 'phrase']
+
+/** 綜合測驗: n questions spread over every kind the range allows, each item asked once, grouped by kind. */
+export function mixedQuiz(pool: Src[], optionPool: Src[], paragraphs: ParagraphSrc[], n: number, rng: Rng = Math.random): QuizQuestion[] {
+  const can = (k: QuizKind) => k === 'order'
+    ? paragraphs.filter(p => p.sentences.length >= 3).length
+    : pool.filter(s => makeQuestion(k, s, optionPool, () => 0.5)).length
+  const caps = Object.fromEntries(KINDS.map(({ kind }) => [kind, kind === 'order' ? Math.min(3, can(kind)) : can(kind)])) as Record<QuizKind, number>
+  const kinds = KINDS.map(k => k.kind).filter(k => caps[k] > 0)
+  const total = kinds.reduce((s, k) => s + WEIGHTS[k], 0)
+  // Largest remainder, so the parts add up to n.
+  const raw = kinds.map(k => ({ k, v: (n * WEIGHTS[k]) / total }))
+  const target = Object.fromEntries(raw.map(r => [r.k, Math.floor(r.v)])) as Record<QuizKind, number>
+  let left = n - raw.reduce((s, r) => s + Math.floor(r.v), 0)
+  for (const r of [...raw].sort((a, b) => (b.v % 1) - (a.v % 1))) if (left-- > 0) target[r.k]++
+
+  const used = new Set<string>()
+  const byKind = new Map<QuizKind, QuizQuestion[]>(KINDS.map(k => [k.kind, []]))
+  const items = shuffle(pool, rng)
+  const take = (k: QuizKind) => {
+    if (k === 'order') {
+      const p = shuffle(paragraphs, rng).find(p => !used.has(`p:${p.unitId}:${p.title}`) && p.sentences.length >= 3)
+      if (!p) return false
+      used.add(`p:${p.unitId}:${p.title}`)
+      const q = orderQuestion(p, rng)
+      if (q) byKind.get(k)!.push(q)
+      return !!q
+    }
+    for (const s of items) {
+      if (used.has(key(s))) continue
+      const q = makeQuestion(k, s, optionPool, rng)
+      if (q) { used.add(key(s)); byKind.get(k)!.push(q); return true }
+    }
+    return false
+  }
+  let short = 0
+  for (const k of FILL_ORDER) for (let i = 0; i < (target[k] ?? 0); i++) if (!take(k)) short++
+  // Kinds that ran out of items: ask more of the common kinds instead.
+  for (let progress = true; short > 0 && progress;) {
+    progress = false
+    for (const k of TOP_UP) if (short > 0 && take(k)) { short--; progress = true }
+  }
+  return KINDS.flatMap(({ kind }) => shuffle(byKind.get(kind)!, rng))
+}

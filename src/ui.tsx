@@ -19,6 +19,8 @@ const PATHS: Record<string, string> = {
   download: 'M12 4v12 M7 11l5 5 5-5 M4 16v4h16v-4',
   book: 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M19 19v2H6',
   flag: 'M5 21V4 M5 4h12l-2.5 4L17 12H5',
+  pencil: 'M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16z M13.5 6.5l4 4',
+  clipboard: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2 M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z M9 14l2 2 4-4',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   play: 'M8 5v14l11-7z',
   stop: 'M7 7h10v10H7z',

@@ -11,7 +11,7 @@ import ReadView from './ReadView'
 
 type Step = 'learn' | 'read' | 'check' | 'done'
 const STEPS: { id: Step; label: string }[] = [
-  { id: 'learn', label: '撒種' }, { id: 'read', label: '閱讀' }, { id: 'check', label: '檢查' },
+  { id: 'learn', label: '撒種' }, { id: 'read', label: '閱讀' }, { id: 'check', label: '檢測' },
 ]
 
 /** The daily loop from our lessons: memorize cards → read the paragraph → self-check. */
@@ -55,7 +55,7 @@ export default function Session({ unitId, paragraphId }: { unitId: string; parag
       <TopBar onBack={() => go({ name: 'home' })} title={`${unit.title} · ${paragraphName(paragraph, index)}`} />
       {step !== 'done' && (
         <div className="steps">
-          {/* 撒種 and 閱讀 can be switched freely; 檢查 comes after reading. */}
+          {/* 撒種 and 閱讀 can be switched freely; 檢測 comes after reading. */}
           {STEPS.map(s => s.id === 'check' || s.id === step
             ? <span key={s.id} className={s.id === step ? 'step on' : 'step'}>{s.label}</span>
             : <button key={s.id} className="step" onClick={() => setStep(s.id)}>{s.label}</button>)}

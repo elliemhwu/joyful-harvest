@@ -79,7 +79,7 @@ function Order({ q, onNext }: { q: Extract<Question, { type: 'order' }>; onNext:
       </div>
       {checked === null ? (
         <button className="btn primary" onClick={() => setChecked(isRight)}
-          style={{ visibility: built.length === q.chunks.length ? 'visible' : 'hidden' }}>檢查</button>
+          style={{ visibility: built.length === q.chunks.length ? 'visible' : 'hidden' }}>對答案</button>
       ) : (
         <>
           <div className={checked ? 'feedback right' : 'feedback wrong'}>

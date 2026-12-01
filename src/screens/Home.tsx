@@ -88,6 +88,16 @@ export default function Home() {
           <span className="tile-title">單字總複習</span>
           <span className="muted small">勾選範圍，複習官方單字</span>
         </button>
+        <button className="tile" onClick={() => go({ name: 'quiz', mode: 'vocab' })}>
+          <Icon name="pencil" />
+          <span className="tile-title">單字抽考</span>
+          <span className="muted small">拼寫、英選中、中選英</span>
+        </button>
+        <button className="tile" onClick={() => go({ name: 'quiz', mode: 'mixed' })}>
+          <Icon name="clipboard" />
+          <span className="tile-title">綜合測驗</span>
+          <span className="muted small">像學校小考一樣</span>
+        </button>
       </div>
 
       {nextReward && (

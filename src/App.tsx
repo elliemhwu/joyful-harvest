@@ -10,6 +10,7 @@ import Review from './screens/Review'
 import Exam, { HardReview } from './screens/Exam'
 import Rewards from './screens/Rewards'
 import SettingsScreen from './screens/Settings'
+import Quiz, { type QuizMode } from './screens/Quiz'
 
 export type Route =
   | { name: 'home' }
@@ -17,6 +18,7 @@ export type Route =
   | { name: 'review' }
   | { name: 'exam'; unitId?: string }
   | { name: 'hard'; unitId: string }
+  | { name: 'quiz'; mode: QuizMode }
   | { name: 'rewards' }
   | { name: 'settings' }
 
@@ -64,6 +66,7 @@ export default function App() {
         {route.name === 'review' && <Review />}
         {route.name === 'exam' && <Exam unitId={route.unitId} />}
         {route.name === 'hard' && <HardReview unitId={route.unitId} />}
+        {route.name === 'quiz' && <Quiz key={route.mode} mode={route.mode} />}
         {route.name === 'rewards' && <Rewards />}
         {route.name === 'settings' && <SettingsScreen />}
       </main>
