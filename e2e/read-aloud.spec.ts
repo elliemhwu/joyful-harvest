@@ -67,9 +67,9 @@ test('聽整段 plays sentence by sentence, pauses, resumes, stops, and changes 
   await expect.poll(async () => (await said(page)).slice(before)).toEqual([`${S1} @1`, `${S2} @1`, `${S2} @1`])
 
   // A slower speed restarts the current sentence at that speed and is remembered.
-  await bar(page).getByRole('radio', { name: '0.7×' }).click()
-  await expect.poll(async () => (await said(page)).at(-1)).toBe(`${S2} @0.7`)
-  await expect(bar(page).getByRole('radio', { name: '0.7×' })).toHaveAttribute('aria-checked', 'true')
+  await bar(page).getByRole('radio', { name: '0.6×' }).click()
+  await expect.poll(async () => (await said(page)).at(-1)).toBe(`${S2} @0.6`)
+  await expect(bar(page).getByRole('radio', { name: '0.6×' })).toHaveAttribute('aria-checked', 'true')
 
   // The last sentence ending finishes the paragraph.
   await finish(page)
@@ -78,7 +78,7 @@ test('聽整段 plays sentence by sentence, pauses, resumes, stops, and changes 
 
   // Stop goes back to the start.
   await bar(page).getByRole('button', { name: '播放整段' }).click()
-  await expect.poll(async () => (await said(page)).at(-1)).toBe(`${S1} @0.7`)
+  await expect.poll(async () => (await said(page)).at(-1)).toBe(`${S1} @0.6`)
   await bar(page).getByRole('button', { name: '停止' }).click()
   await expect(bar(page).getByRole('button', { name: '播放整段' })).toBeVisible()
   await expect(page.locator('.sentence.now')).toHaveCount(0)

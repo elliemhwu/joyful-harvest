@@ -4,8 +4,8 @@ import { getKv, setKv } from './db'
 import { speak, stopSpeech } from './speech'
 
 export const SPEEDS = [
-  { label: '0.7×', rate: 0.7 },
-  { label: '0.85×', rate: 0.85 },
+  { label: '0.6×', rate: 0.6 },
+  { label: '0.8×', rate: 0.8 },
   { label: '1×', rate: 1 },
 ] as const
 const RATE_KEY = 'readRate'

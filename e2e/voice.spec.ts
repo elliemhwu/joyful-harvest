@@ -37,8 +37,8 @@ test('設定 lists natural English voices (no novelty voices), previews both spe
   const picker = page.getByRole('combobox', { name: '朗讀聲音' })
   await expect(picker.locator('option')).toHaveText(['自動（Alex）', 'Alex · en-US', 'Karen · en-AU'])
 
-  await page.getByRole('button', { name: '試聽 0.7×' }).click()
-  await expect.poll(() => last(page)).toMatchObject({ rate: 0.7, voice: 'alex' })
+  await page.getByRole('button', { name: '試聽 0.6×' }).click()
+  await expect.poll(() => last(page)).toMatchObject({ rate: 0.6, voice: 'alex' })
 
   await picker.selectOption('karen')
   await page.getByRole('button', { name: '試聽 1×' }).click()
@@ -48,6 +48,6 @@ test('設定 lists natural English voices (no novelty voices), previews both spe
   await page.reload()
   await page.getByRole('button', { name: '前往設定' }).click()
   await expect(page.getByRole('combobox', { name: '朗讀聲音' })).toHaveValue('karen')
-  await page.getByRole('button', { name: '試聽 0.7×' }).click()
-  await expect.poll(() => last(page)).toMatchObject({ rate: 0.7, voice: 'karen' })
+  await page.getByRole('button', { name: '試聽 0.6×' }).click()
+  await expect.poll(() => last(page)).toMatchObject({ rate: 0.6, voice: 'karen' })
 })

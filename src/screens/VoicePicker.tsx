@@ -27,7 +27,7 @@ export default function VoicePicker() {
         {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}
       </select>
       <div className="row gap">
-        <button className="btn grow" onClick={() => speak(SAMPLE, 0.7)}><Icon name="volume" size={18} /> 試聽 0.7×</button>
+        <button className="btn grow" onClick={() => speak(SAMPLE, 0.6)}><Icon name="volume" size={18} /> 試聽 0.6×</button>
         <button className="btn grow" onClick={() => speak(SAMPLE, 1)}><Icon name="volume" size={18} /> 試聽 1×</button>
       </div>
       <div className="muted small">
