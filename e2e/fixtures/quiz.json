@@ -6,29 +6,207 @@
       "title": "Quiz Garden",
       "category": "textbook",
       "items": [
-        { "id": "w-seed", "kind": "word", "text": "seed", "pos": "n.", "zh": "種子", "official": true, "example": "We plant a seed in spring." },
-        { "id": "w-harvest", "kind": "word", "text": "harvest", "pos": "n.", "zh": "收成", "official": true, "example": "The harvest was big this year." },
-        { "id": "w-steal", "kind": "word", "text": "steal", "pos": "v.", "zh": "偷", "official": true, "forms": "stole, stolen", "example": "Someone stole my bike." },
-        { "id": "w-garden", "kind": "word", "text": "garden", "pos": "n.", "zh": "花園", "official": true, "example": "My garden is full of flowers." },
-        { "id": "w-water", "kind": "word", "text": "water", "pos": "v.", "zh": "澆水", "official": true, "example": "I water the plants every day." },
-        { "id": "w-strawberry", "kind": "word", "text": "strawberry", "pos": "n.", "zh": "草莓", "official": true, "forms": "pl. strawberries", "example": "This strawberry is sweet." },
-        { "id": "w-france", "kind": "word", "text": "France", "pos": "n.", "zh": "法國", "official": true },
-        { "id": "w-shovel", "kind": "word", "text": "shovel", "pos": "n.", "zh": "鏟子", "example": "Use a shovel." },
-        { "id": "p-care", "kind": "phrase", "text": "take care of sb/sth", "zh": "照顧", "official": true, "example": "She takes care of her little brother." },
-        { "id": "p-give-up", "kind": "phrase", "text": "give up", "zh": "放棄", "official": true, "forms": "gave, given", "example": "Never give up on your dream." },
-        { "id": "p-search", "kind": "phrase", "text": "in search of…", "zh": "尋找", "official": true, "example": "The birds flew south in search of food." },
-        { "id": "p-forward", "kind": "phrase", "text": "look forward to…", "zh": "期待", "official": true, "example": "I look forward to the trip." }
+        {
+          "id": "w-seed",
+          "kind": "word",
+          "text": "seed",
+          "pos": "n.",
+          "zh": "種子",
+          "official": true,
+          "example": "We plant a seed in spring."
+        },
+        {
+          "id": "w-harvest",
+          "kind": "word",
+          "text": "harvest",
+          "pos": "n.",
+          "zh": "收成",
+          "official": true,
+          "example": "The harvest was big this year."
+        },
+        {
+          "id": "w-steal",
+          "kind": "word",
+          "text": "steal",
+          "pos": "v.",
+          "zh": "偷",
+          "official": true,
+          "forms": "stole, stolen",
+          "example": "Someone stole my bike."
+        },
+        {
+          "id": "w-garden",
+          "kind": "word",
+          "text": "garden",
+          "pos": "n.",
+          "zh": "花園",
+          "official": true,
+          "example": "My garden is full of flowers."
+        },
+        {
+          "id": "w-water",
+          "kind": "word",
+          "text": "water",
+          "pos": "v.",
+          "zh": "澆水",
+          "official": true,
+          "example": "I water the plants every day."
+        },
+        {
+          "id": "w-strawberry",
+          "kind": "word",
+          "text": "strawberry",
+          "pos": "n.",
+          "zh": "草莓",
+          "official": true,
+          "forms": "pl. strawberries",
+          "example": "This strawberry is sweet."
+        },
+        {
+          "id": "w-france",
+          "kind": "word",
+          "text": "France",
+          "pos": "n.",
+          "zh": "法國",
+          "official": true
+        },
+        {
+          "id": "w-shovel",
+          "kind": "word",
+          "text": "shovel",
+          "pos": "n.",
+          "zh": "鏟子",
+          "example": "Use a shovel."
+        },
+        {
+          "id": "p-care",
+          "kind": "phrase",
+          "text": "take care of sb/sth",
+          "zh": "照顧",
+          "official": true,
+          "example": "She takes care of her little brother."
+        },
+        {
+          "id": "p-give-up",
+          "kind": "phrase",
+          "text": "give up",
+          "zh": "放棄",
+          "official": true,
+          "forms": "gave, given",
+          "example": "Never give up on your dream."
+        },
+        {
+          "id": "p-search",
+          "kind": "phrase",
+          "text": "in search of…",
+          "zh": "尋找",
+          "official": true,
+          "example": "The birds flew south in search of food."
+        },
+        {
+          "id": "p-forward",
+          "kind": "phrase",
+          "text": "look forward to…",
+          "zh": "期待",
+          "official": true,
+          "example": "I look forward to the trip."
+        },
+        {
+          "id": "p-set-off",
+          "kind": "phrase",
+          "text": "set off",
+          "zh": "出發",
+          "official": true,
+          "example": "We set off early."
+        },
+        {
+          "id": "p-run-into",
+          "kind": "phrase",
+          "text": "run into",
+          "zh": "偶然遇到",
+          "official": true,
+          "example": "I ran into my teacher."
+        },
+        {
+          "id": "p-look-after",
+          "kind": "phrase",
+          "text": "look after",
+          "zh": "看顧",
+          "official": true,
+          "example": "Grandpa will look after the dog."
+        },
+        {
+          "id": "p-rid",
+          "kind": "phrase",
+          "text": "get rid of",
+          "zh": "擺脫",
+          "official": true,
+          "example": "We got rid of the old sofa."
+        }
       ],
       "grammar": [],
       "paragraphs": [
         {
           "id": "e2e-quiz-p1",
-          "cards": ["w-seed"],
+          "cards": [
+            "w-seed"
+          ],
           "sentences": [
-            { "id": "s1", "text": "In spring we plant seeds.", "zh": "春天我們播種。" },
-            { "id": "s2", "text": "In summer we water them.", "zh": "夏天我們澆水。" },
-            { "id": "s3", "text": "In autumn we bring in the harvest.", "zh": "秋天我們收成。" },
-            { "id": "s4", "text": "In winter the garden sleeps.", "zh": "冬天花園睡了。" }
+            {
+              "id": "s1",
+              "text": "We plant a seed in spring.",
+              "zh": "我們在春天種下一顆種子。",
+              "marks": [
+                {
+                  "text": "seed",
+                  "ref": "w-seed"
+                }
+              ]
+            },
+            {
+              "id": "s2",
+              "text": "Someone stole my bike.",
+              "zh": "有人偷了我的腳踏車。",
+              "marks": [
+                {
+                  "text": "stole",
+                  "ref": "w-steal"
+                }
+              ]
+            },
+            {
+              "id": "s3",
+              "text": "She takes care of her little brother.",
+              "zh": "她照顧她的弟弟。",
+              "marks": [
+                {
+                  "text": "takes care of",
+                  "ref": "p-care"
+                }
+              ]
+            },
+            {
+              "id": "s4",
+              "text": "The birds flew south in search of food.",
+              "zh": "鳥兒往南飛去尋找食物。",
+              "marks": [
+                {
+                  "text": "in search of",
+                  "ref": "p-search"
+                }
+              ]
+            },
+            {
+              "id": "s5",
+              "text": "The harvest was big this year.",
+              "zh": "今年收成很好。",
+              "marks": [
+                {
+                  "text": "harvest",
+                  "ref": "w-harvest"
+                }
+              ]
+            }
           ]
         }
       ]

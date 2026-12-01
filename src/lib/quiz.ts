@@ -6,7 +6,11 @@
 
 import type { LexItem, Unit } from './types'
 
-export interface Src { item: LexItem; unitId: string }
+/** A sentence with its translation (the reading's sentences have one; examples don't). */
+export interface Line { text: string; zh?: string }
+
+/** A quiz item, and the reading sentence it's marked in, if any. */
+export interface Src { item: LexItem; unitId: string; sentence?: Line }
 
 export type QuizKind = 'enzh' | 'zhen' | 'spell' | 'forms' | 'cloze' | 'phrase' | 'order'
 
@@ -25,13 +29,16 @@ export const kindLabel = (k: QuizKind) => KINDS.find(x => x.kind === k)!.label
 /** A piece of an example sentence; blanks are hidden until answered. */
 export interface Part { text: string; blank?: boolean }
 
+/** Four options; `glosses` give each one's other side (中文 for English, English for 中文), shown after answering. */
+export interface Choice { options: string[]; glosses: string[]; answer: number }
+
 export type QuizQuestion =
-  | { id: string; kind: 'enzh' | 'zhen'; src: Src; options: string[]; answer: number }
-  | { id: string; kind: 'phrase'; src: Src; parts: Part[]; options: string[]; answer: number }
+  | ({ id: string; kind: 'enzh' | 'zhen'; src: Src } & Choice)
+  | ({ id: string; kind: 'phrase' | 'cloze'; src: Src; parts: Part[]; zh?: string } & Choice)
   | { id: string; kind: 'spell'; src: Src; hint: string }
-  | { id: string; kind: 'cloze'; src: Src; parts: Part[]; options: string[]; answer: number }
-  | { id: string; kind: 'forms'; src: Src; base: string; labels: string[]; answers: string[] }
-  | { id: string; kind: 'order'; unitId: string; title: string; sentences: string[]; shuffled: number[] }
+  /** The forms typed in, plus the meaning picked from four. */
+  | { id: string; kind: 'forms'; src: Src; base: string; labels: string[]; answers: string[]; meaning: Choice }
+  | { id: string; kind: 'order'; unitId: string; title: string; sentences: Line[]; shuffled: number[] }
 
 /** What 綜合測驗 asks, in order. The plain word questions are left to 單字抽考. */
 export const MIXED_KINDS: QuizKind[] = ['forms', 'cloze', 'phrase', 'order']
@@ -158,6 +165,8 @@ const formsOf = (item: LexItem) => {
 // ---------- Example sentences ----------
 
 interface Tok { text: string; start: number; end: number }
+/** Lower case, without a possessive 's ("merchant's" → "merchant"). */
+const bare = (w: string) => w.toLowerCase().replace(/['’]s$/, '')
 const tokens = (s: string): Tok[] =>
   [...s.matchAll(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)].map(m => ({ text: m[0], start: m.index!, end: m.index! + m[0].length }))
 
@@ -174,12 +183,15 @@ function partsOf(sentence: string, toks: Tok[], blanks: number[]): Part[] {
   return parts
 }
 
-const clozeCache = new WeakMap<LexItem, { parts: Part[]; answer: string } | null>()
+const clozeCache = new WeakMap<LexItem, Map<string, { parts: Part[]; answer: string } | null>>()
 
-/** The example with the word blanked out, and the word as it appears there. */
-export function wordCloze(item: LexItem): { parts: Part[]; answer: string } | null {
-  if (!clozeCache.has(item)) clozeCache.set(item, findWord(item))
-  return clozeCache.get(item)!
+/** The sentence with the word blanked out, and the word as it appears there. */
+export function wordCloze(item: LexItem, text = item.example): { parts: Part[]; answer: string } | null {
+  if (!text) return null
+  if (!clozeCache.has(item)) clozeCache.set(item, new Map())
+  const cache = clozeCache.get(item)!
+  if (!cache.has(text)) cache.set(text, findWord(item, text))
+  return cache.get(text)!
 }
 
 /** How a word appears in its example: as it is, or with -s, -ing, or a past form. */
@@ -188,30 +200,44 @@ export function wordShape(item: LexItem, as: string) {
   return t === item.text.toLowerCase() ? 'base' : t.endsWith('ing') ? 'ing' : t.endsWith('s') ? 's' : 'past'
 }
 
-function findWord(item: LexItem): { parts: Part[]; answer: string } | null {
-  if (item.kind !== 'word' || !item.example || /\s/.test(item.text.trim())) return null
-  const toks = tokens(item.example)
+function findWord(item: LexItem, text: string): { parts: Part[]; answer: string } | null {
+  if (item.kind !== 'word' || /\s/.test(item.text.trim())) return null
+  const toks = tokens(text)
   const forms = inflections(item.text, formsOf(item))
-  const i = toks.findIndex(t => forms.has(t.text.toLowerCase()))
+  const i = toks.findIndex(t => forms.has(bare(t.text)))
   if (i < 0) return null
-  return { parts: partsOf(item.example, toks, [i]), answer: toks[i].text }
+  return { parts: partsOf(text, toks, [i]), answer: toks[i].text }
 }
 
-/** The example with the phrase's words blanked out, wherever they fall. */
-export function phraseCloze(item: LexItem): Part[] | null {
-  if (item.kind !== 'phrase' || !item.example) return null
-  const toks = tokens(item.example)
-  const low = toks.map(t => t.text.toLowerCase())
+/** The sentence with the phrase's words blanked out, wherever they fall. */
+export function phraseCloze(item: LexItem, text = item.example): Part[] | null {
+  if (item.kind !== 'phrase' || !text) return null
+  const toks = tokens(text)
+  const low = toks.map(t => bare(t.text))
   const extra = formsOf(item)
-  for (const alt of phraseAlts(item.text)) {
-    const kw = keywords(alt)
+  // "be central to…" can also appear as "Central to …".
+  const alts = phraseAlts(item.text).flatMap(alt => keywords(alt)[0] === 'be' ? [keywords(alt), keywords(alt).slice(1)] : [keywords(alt)])
+  for (const kw of alts) {
     if (!kw.some(w => !ARTICLES.has(w))) continue
     const sets = kw.map((w, n) => n === 0 ? inflections(w, extra) : inflections(w))
     for (let start = 0; start < toks.length; start++) {
       const hit = match(low, kw, sets, start)
-      if (hit) return partsOf(item.example, toks, hit)
+      if (hit) return partsOf(text, toks, hit)
     }
   }
+  return null
+}
+
+/** Where to blank an item: its sentence in the reading (which has 中文) first, else its example. */
+const linesOf = (s: Src): Line[] => [s.sentence, s.item.example ? { text: s.item.example } : undefined].filter((l): l is Line => !!l)
+
+export function wordBlank(s: Src) {
+  for (const line of linesOf(s)) { const c = wordCloze(s.item, line.text); if (c) return { ...c, zh: line.zh } }
+  return null
+}
+
+export function phraseBlank(s: Src) {
+  for (const line of linesOf(s)) { const parts = phraseCloze(s.item, line.text); if (parts) return { parts, zh: line.zh } }
   return null
 }
 
@@ -230,7 +256,7 @@ function match(low: string[], kw: string[], sets: Set<string>[], start: number):
       continue
     }
     if (hit.length === 0 && !sets[n].has(low[at])) return null
-    const limit = hit.length === 0 ? at : Math.min(low.length - 1, at + 6)
+    const limit = hit.length === 0 ? at : Math.min(low.length - 1, at + 8)
     let found = -1
     for (let j = at; j <= limit; j++) if (sets[n].has(low[j])) { found = j; break }
     if (found < 0) return null
@@ -247,89 +273,96 @@ const key = (s: Src) => `${s.item.kind}:${s.item.text.toLowerCase()}`
 /** Names, places and acronyms (France, Jean Valjean, UNESCO) aren't vocabulary to quiz. */
 export const isName = (item: LexItem) => item.kind === 'word' && /^[A-Z]/.test(item.text)
 
-/** The official words and/or phrases of the picked units, each once. */
+/** The official words and/or phrases of the picked units, each once, with the reading sentence each is marked in. */
 export function quizPool(units: { id: string; data: Unit }[], opts: { words: boolean; phrases: boolean }): Src[] {
   const seen = new Set<string>()
-  return units.flatMap(u => u.data.items.filter(i => i.official && !isName(i)).map(item => ({ item, unitId: u.id })))
+  return units.flatMap(u => {
+    const marked = new Map<string, Line>()
+    for (const p of u.data.paragraphs) for (const st of p.sentences) for (const m of st.marks ?? []) {
+      if (!marked.has(m.ref)) marked.set(m.ref, { text: st.text, zh: st.zh })
+    }
+    return u.data.items.filter(i => i.official && !isName(i)).map(item => ({ item, unitId: u.id, sentence: marked.get(item.id) }))
+  })
     .filter(s => (s.item.kind === 'word' ? opts.words : opts.phrases))
     .filter(s => !seen.has(key(s)) && !!seen.add(key(s)))
 }
 
-/** Three wrong options with different meanings, same kind first, same part of speech first. */
-function distractors(src: Src, field: (i: LexItem) => string, pool: Src[], rng: Rng, n = 3) {
-  const right = field(src.item)
-  const score = (s: Src) => (s.item.kind === src.item.kind ? 0 : 2) + (s.item.pos === src.item.pos ? 0 : 1)
-  const seen = new Set([right, src.item.zh])
-  const ranked = shuffle(pool, rng).sort((a, b) => score(a) - score(b))
-  const out: string[] = []
-  for (const s of ranked) {
-    const v = field(s.item)
-    if (seen.has(v) || seen.has(s.item.zh)) continue
+/**
+ * Three wrong options with different meanings, best first by `score` (lower is
+ * better; ties are random). Each comes back with the item it is about.
+ */
+function distractors(src: Src, value: (s: Src) => string | null, score: (s: Src) => number, pool: Src[], rng: Rng, n = 3) {
+  const seen = new Set([value(src), src.item.zh])
+  const ranked = shuffle(pool, rng).map(s => ({ s, v: value(s), at: score(s) })).sort((a, b) => a.at - b.at)
+  const out: { s: Src; v: string }[] = []
+  for (const { s, v } of ranked) {
+    if (v === null || seen.has(v) || seen.has(s.item.zh)) continue
     seen.add(v); seen.add(s.item.zh)
-    out.push(v)
+    out.push({ s, v })
     if (out.length === n) break
   }
   return out
 }
 
-function choice(src: Src, field: (i: LexItem) => string, pool: Src[], rng: Rng) {
-  const wrong = distractors(src, field, pool, rng)
+/** Four options in random order, each with its gloss, or null if there aren't enough other items. */
+function choice(src: Src, value: (s: Src) => string | null, gloss: (i: LexItem) => string,
+  score: (s: Src) => number, pool: Src[], rng: Rng): Choice | null {
+  const right = value(src)
+  if (right === null) return null
+  const wrong = distractors(src, value, score, pool, rng)
   if (wrong.length < 3) return null
-  const options = shuffle([field(src.item), ...wrong], rng)
-  return { options, answer: options.indexOf(field(src.item)) }
+  const all = shuffle([{ s: src, v: right }, ...wrong], rng)
+  return { options: all.map(o => o.v), glosses: all.map(o => gloss(o.s.item)), answer: all.findIndex(o => o.s === src) }
 }
+
+const samePos = (src: Src) => (s: Src) => (s.item.kind === src.item.kind ? 0 : 2) + (s.item.pos === src.item.pos ? 0 : 1)
+const zhOf = (i: LexItem) => i.zh
+const enOf = (i: LexItem) => i.text
+
+/** How many words a phrase blanks out (its first way of saying it, without placeholders). */
+const phraseLength = (text: string) => keywords(phraseAlts(text)[0]).length
 
 /**
  * One question of a kind about an item, or null if the item can't make one
- * (no example to blank, no forms, not enough other words for options).
+ * (no sentence to blank, no forms, not enough other words for options).
  * `pool` supplies the wrong options; pass every unit's items so there are enough.
  */
 export function makeQuestion(kind: Exclude<QuizKind, 'order'>, src: Src, pool: Src[], rng: Rng = Math.random): QuizQuestion | null {
   const id = `${kind}:${src.unitId}:${src.item.id}`
   switch (kind) {
-    case 'enzh': { const c = choice(src, i => i.zh, pool, rng); return c && { id, kind, src, ...c } }
-    case 'zhen': { const c = choice(src, i => i.text, pool, rng); return c && { id, kind, src, ...c } }
-    case 'spell': return { id, kind, src, hint: letterHint(src.item.text) }
-    case 'forms': { const f = parseForms(src.item); return f && { id, kind, src, ...f } }
+    case 'enzh': { const c = choice(src, s => s.item.zh, enOf, samePos(src), pool, rng); return c && { id, kind, src, ...c } }
+    case 'zhen': { const c = choice(src, s => s.item.text, zhOf, samePos(src), pool, rng); return c && { id, kind, src, ...c } }
+    case 'spell': return src.item.kind === 'word' ? { id, kind, src, hint: letterHint(src.item.text) } : null
+    case 'forms': {
+      const f = parseForms(src.item)
+      const meaning = f && choice(src, s => s.item.zh, enOf, samePos(src), pool, rng)
+      return f && meaning && { id, kind, src, ...f, meaning }
+    }
     case 'cloze': {
-      const c = wordCloze(src.item)
+      const c = wordBlank(src)
       if (!c) return null
-      const right = c.answer.toLowerCase()
-      const wrong = clozeDistractors(src, right, wordShape(src.item, right), pool, rng)
-      if (wrong.length < 3) return null
-      const options = shuffle([right, ...wrong], rng)
-      return { id, kind, src, parts: c.parts, options, answer: options.indexOf(right) }
+      // Other words as they appear in their own sentences, in the same form (all -ed, all -s…),
+      // so the form doesn't give the answer away.
+      const shape = wordShape(src.item, c.answer)
+      const as = (s: Src) => s === src ? c.answer.toLowerCase() : wordBlank(s)?.answer.toLowerCase() ?? null
+      const score = (s: Src) => (wordShape(s.item, as(s) ?? '') === shape ? 0 : 2) + (s.item.pos === src.item.pos ? 0 : 1)
+      const words = pool.filter(s => s.item.kind === 'word')
+      const ch = choice(src, as, zhOf, score, words, rng)
+      return ch && { id, kind, src, parts: c.parts, zh: c.zh, ...ch }
     }
     case 'phrase': {
-      const parts = phraseCloze(src.item)
-      if (!parts) return null
-      const c = choice(src, i => i.text, pool.filter(s => s.item.kind === 'phrase'), rng)
-      return c && { id, kind, src, parts, ...c }
+      const c = phraseBlank(src)
+      if (!c) return null
+      // Other phrases with as many words as there are blanks, so the length doesn't give it away.
+      const blanks = c.parts.filter(p => p.blank).length
+      const score = (s: Src) => Math.abs(phraseLength(s.item.text) - blanks) * 10 + (s.item.pos === src.item.pos ? 0 : 1)
+      const ch = choice(src, s => s.item.text, zhOf, score, pool.filter(s => s.item.kind === 'phrase'), rng)
+      return ch && { id, kind, src, parts: c.parts, zh: c.zh, ...ch }
     }
   }
 }
 
-/**
- * Wrong options for 例句挖空, each a real word as it appears in its own example
- * and in the same shape as the answer (all -ed, all -s…), so the form doesn't give it away.
- */
-function clozeDistractors(src: Src, right: string, shape: string, pool: Src[], rng: Rng, n = 3) {
-  const score = (s: Src, as: string) => (wordShape(s.item, as) === shape ? 0 : 2) + (s.item.pos === src.item.pos ? 0 : 1)
-  const seen = new Set([right, src.item.zh])
-  const ranked = shuffle(pool, rng)
-    .flatMap(s => { const c = wordCloze(s.item); return c ? [{ s, as: c.answer.toLowerCase() }] : [] })
-    .sort((a, b) => score(a.s, a.as) - score(b.s, b.as))
-  const out: string[] = []
-  for (const { s, as } of ranked) {
-    if (seen.has(as) || seen.has(s.item.zh)) continue
-    seen.add(as); seen.add(s.item.zh)
-    out.push(as)
-    if (out.length === n) break
-  }
-  return out
-}
-
-export interface ParagraphSrc { id: string; unitId: string; title: string; sentences: string[] }
+export interface ParagraphSrc { id: string; unitId: string; title: string; sentences: Line[] }
 
 /** Up to five sentences in a row from a paragraph, shuffled (never already in order). */
 export function orderQuestion(p: ParagraphSrc, rng: Rng = Math.random, size = 5): QuizQuestion | null {
@@ -339,7 +372,7 @@ export function orderQuestion(p: ParagraphSrc, rng: Rng = Math.random, size = 5)
   const sentences = p.sentences.slice(from, from + len)
   let shuffled = shuffle(sentences.map((_, i) => i), rng)
   if (shuffled.every((v, i) => v === i)) shuffled = [...shuffled.slice(1), shuffled[0]]
-  return { id: `order:${p.unitId}:${from}:${sentences[0].slice(0, 20)}`, kind: 'order', unitId: p.unitId, title: p.title, sentences, shuffled }
+  return { id: `order:${p.id}:${from}`, kind: 'order', unitId: p.unitId, title: p.title, sentences, shuffled }
 }
 
 export type VocabType = 'spell' | 'enzh' | 'zhen' | 'mix'
@@ -347,7 +380,7 @@ export const VOCAB_TYPES: { type: VocabType; label: string }[] = [
   { type: 'spell', label: '拼寫' }, { type: 'enzh', label: '英選中' }, { type: 'zhen', label: '中選英' }, { type: 'mix', label: '綜合' },
 ]
 
-/** 單字抽考: up to n items from the pool, all one kind of question (or a random mix of the three). */
+/** 單字抽考: up to n items from the pool, all one kind of question (or a random mix of the three). Phrases are never spelled. */
 export function vocabQuiz(pool: Src[], optionPool: Src[], type: VocabType, n: number, rng: Rng = Math.random): QuizQuestion[] {
   const out: QuizQuestion[] = []
   for (const src of shuffle(pool, rng)) {

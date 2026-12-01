@@ -219,3 +219,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .quiz-boxes .quiz-input { min-width: 0; width: 100%; box-sizing: border-box; }
 .quiz-input.right:focus { border-color: var(--correct); outline-color: var(--correct); }
 .quiz-input.wrong:focus { border-color: var(--wrong); outline-color: var(--wrong); }
+.opt-gloss { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+.option.chosen { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.quiz-zh { color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 4px; }
+.order-answer.card { margin: 0; padding: 14px 14px 14px 34px; display: flex; flex-direction: column; gap: 10px; color: var(--text); line-height: 1.5; }

@@ -5,7 +5,7 @@ import { db } from '../lib/db'
 import { sortUnits, termSpeech } from '../lib/content'
 import {
   isName, kindLabel, mixedQuiz, norm, quizPool, shuffle, spelledRight, vocabQuiz, VOCAB_TYPES,
-  type ParagraphSrc, type Part, type QuizQuestion, type VocabType,
+  type Choice, type ParagraphSrc, type Part, type QuizQuestion, type VocabType,
 } from '../lib/quiz'
 import { speak } from '../lib/speech'
 import { rate, Rating } from '../lib/srs'
@@ -31,8 +31,11 @@ export default function Quiz({ mode }: { mode: QuizMode }) {
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null)
   const [run, setRun] = useState(0)
 
+  // Phrases aren't spelled, so 拼寫 is words only.
+  const noPhrases = mode === 'vocab' && type === 'spell'
+  const usePhrases = phrases && !noPhrases
   const chosen = useMemo(() => (units ?? []).filter(u => picked.has(u.id)), [units, picked])
-  const pool = useMemo(() => quizPool(chosen, { words, phrases }), [chosen, words, phrases])
+  const pool = useMemo(() => quizPool(chosen, { words, phrases: usePhrases }), [chosen, words, usePhrases])
   // Wrong options can come from any unit, so a small range still gets four choices.
   const optionPool = useMemo(() => quizPool(units ?? [], { words: true, phrases: true }), [units])
   if (!units) return null
@@ -40,7 +43,7 @@ export default function Quiz({ mode }: { mode: QuizMode }) {
   const build = () => {
     if (mode === 'vocab') return vocabQuiz(pool, optionPool, type, size || pool.length)
     const paragraphs: ParagraphSrc[] = chosen.flatMap(u => u.data.paragraphs.map(p => ({
-      id: p.id, unitId: u.id, title: u.data.title, sentences: p.sentences.map(s => s.text),
+      id: p.id, unitId: u.id, title: u.data.title, sentences: p.sentences.map(s => ({ text: s.text, zh: s.zh })),
     })))
     return mixedQuiz(pool, optionPool, paragraphs, size)
   }
@@ -75,14 +78,16 @@ export default function Quiz({ mode }: { mode: QuizMode }) {
       </div>
 
       <UnitPicker units={units} picked={picked} setPicked={setPicked}
-        count={u => `${u.items.filter(i => i.official && !isName(i) && (i.kind === 'word' ? words : phrases)).length} 個`} />
+        count={u => `${u.items.filter(i => i.official && !isName(i) && (i.kind === 'word' ? words : usePhrases)).length} 個`} />
 
       <div className="card stack quiz-setting">
         <div className="row">
           <span className="tile-title grow">考的內容</span>
           <label className="row gap small"><input type="checkbox" className="check" checked={words} onChange={e => setWords(e.target.checked)} /> 單字</label>
-          <label className="row gap small"><input type="checkbox" className="check" checked={phrases} onChange={e => setPhrases(e.target.checked)} /> 片語</label>
+          <label className="row gap small"><input type="checkbox" className="check" checked={usePhrases} disabled={noPhrases}
+            onChange={e => setPhrases(e.target.checked)} /> 片語</label>
         </div>
+        {noPhrases && <div className="muted small">拼寫只考單字；片語可以用英選中、中選英或綜合來考。</div>}
         {mode === 'vocab' && (
           <div className="row">
             <span className="tile-title grow">題型</span>
@@ -157,6 +162,29 @@ function Feedback({ right, children }: { right: boolean; children?: ReactNode })
   return <div className={right ? 'feedback right' : 'feedback wrong'}>{right ? '答對了！' : <>正確答案：{children}</>}</div>
 }
 
+/** Four options; after answering each also shows its meaning (中文 for English, English for 中文). */
+function Options({ c, picked, onPick }: { c: Choice; picked: number | null; onPick: (i: number) => void }) {
+  const done = picked !== null
+  return (
+    <div className="stack tight">
+      {c.options.map((opt, i) => {
+        const state = !done ? '' : i === c.answer ? 'right' : i === picked ? 'wrong' : ''
+        return (
+          <button key={i} type="button" className={`option ${state}`} disabled={done} onClick={() => onPick(i)}>
+            {opt}
+            {done && c.glosses[i] && <span className="opt-gloss">{c.glosses[i]}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A sentence's 中文, once the question is answered. */
+function Translation({ zh }: { zh?: string }) {
+  return zh ? <div className="quiz-zh">{zh}</div> : null
+}
+
 function ChoiceQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'enzh' | 'zhen' | 'phrase' | 'cloze' }>; onNext: OnNext }) {
   const [picked, setPicked] = useState<number | null>(null)
   const { item } = q.src
@@ -177,18 +205,15 @@ function ChoiceQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'enzh' | 'zhe
         <>
           <div className="muted small">選出適合填入空格的{q.kind === 'phrase' ? '片語' : '單字'}</div>
           <Sentence parts={q.parts} open={done} />
+          {done && <Translation zh={q.zh} />}
         </>
       )}
-      <div className="stack tight">
-        {q.options.map((opt, i) => {
-          const state = !done ? '' : i === q.answer ? 'right' : i === picked ? 'wrong' : ''
-          return <button key={i} className={`option ${state}`} disabled={done} onClick={() => setPicked(i)}>{opt}</button>
-        })}
-      </div>
+      <Options c={q} picked={picked} onPick={setPicked} />
       {done && (
         <>
           <Feedback right={picked === q.answer}>{q.options[q.answer]}</Feedback>
-          {(q.kind === 'phrase' || q.kind === 'cloze') && <div className="muted small">{item.text}　{item.zh}</div>}
+          {/* The option shows the form in the sentence; this shows the word it comes from. */}
+          {q.kind === 'cloze' && <div className="muted small">{item.text}　{item.zh}</div>}
           <button className="btn primary" onClick={() => onNext({ right: picked === q.answer, given: q.options[picked] })}>下一題</button>
         </>
       )}
@@ -201,15 +226,21 @@ function TypeQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'spell' | 'form
   const labels = q.kind === 'forms' ? q.labels : ['']
   const [values, setValues] = useState(labels.map(() => ''))
   const [marks, setMarks] = useState<boolean[] | null>(null)
+  // 單字變化 also asks the meaning; a wrong form or a wrong meaning makes the question wrong.
+  const [meaning, setMeaning] = useState<number | null>(null)
   const { item } = q.src
-  const right = marks?.every(Boolean) ?? null
+  const meaningRight = q.kind === 'forms' ? meaning === q.meaning.answer : true
+  const right = marks ? marks.every(Boolean) && meaningRight : null
 
   const check = () => q.kind === 'spell' ? [spelledRight(values[0], item)] : q.answers.map((a, i) => norm(values[i]) === norm(a))
-  const filled = values.every(v => v.trim())
+  const filled = values.every(v => v.trim()) && (q.kind !== 'forms' || meaning !== null)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!marks) { if (filled) setMarks(check()) }
-    else onNext({ right: !!right, given: values.map(v => v.trim()).join(' / ') })
+    else {
+      const typed = values.map(v => v.trim()).join(' / ')
+      onNext({ right: !!right, given: q.kind === 'forms' && meaning !== null ? `${typed} / ${q.meaning.options[meaning]}` : typed })
+    }
   }
 
   return (
@@ -222,7 +253,7 @@ function TypeQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'spell' | 'form
       ) : (
         <div className="quiz-prompt">
           <span className="quiz-term">{q.base}</span>
-          <span className="muted"> 的{q.labels.join('和')}</span>
+          <span className="muted"> 的{q.labels.join('、')}和中文意思</span>
         </div>
       )}
       <div className={labels.length > 1 ? 'quiz-boxes' : 'stack'}>
@@ -236,13 +267,31 @@ function TypeQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'spell' | 'form
           </label>
         ))}
       </div>
+      {q.kind === 'forms' && (
+        <div className="stack tight">
+          <span className="muted small">中文意思</span>
+          {/* Picking only selects; 送出 checks everything at once. */}
+          <div className="stack tight">
+            {q.meaning.options.map((opt, i) => {
+              const state = marks ? (i === q.meaning.answer ? 'right' : i === meaning ? 'wrong' : '') : i === meaning ? 'chosen' : ''
+              return (
+                <button key={i} type="button" className={`option ${state}`} disabled={!!marks} aria-pressed={i === meaning}
+                  onClick={() => setMeaning(i)}>
+                  {opt}
+                  {marks && <span className="opt-gloss">{q.meaning.glosses[i]}</span>}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
       {!marks ? (
         <button className="btn primary" type="submit" disabled={!filled}>送出</button>
       ) : (
         <>
           <div className="row gap">
             <Feedback right={!!right}>
-              {q.kind === 'spell' ? item.text : q.labels.map((l, i) => `${l} ${q.answers[i]}`).join('，')}
+              {rightAnswer(q)}
             </Feedback>
             {q.kind === 'spell' && <SayButton text={item.text} />}
           </div>
@@ -267,21 +316,24 @@ function OrderQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'order' }>; on
         {built.map((i, at) => (
           <li key={i}>
             <button className={`sentence-chip ${checked === null ? '' : i === at ? 'right' : 'wrong'}`} disabled={checked !== null}
-              onClick={() => setBuilt(b => b.filter(x => x !== i))}>{q.sentences[i]}</button>
+              onClick={() => setBuilt(b => b.filter(x => x !== i))}>{q.sentences[i].text}</button>
           </li>
         ))}
       </ol>
       <div className="stack tight">
-        {left.map(i => <button key={i} className="sentence-chip" onClick={() => setBuilt(b => [...b, i])}>{q.sentences[i]}</button>)}
+        {left.map(i => <button key={i} className="sentence-chip" onClick={() => setBuilt(b => [...b, i])}>{q.sentences[i].text}</button>)}
       </div>
       {checked === null ? (
         <button className="btn primary" disabled={built.length < q.sentences.length} onClick={() => setChecked(isRight)}>對答案</button>
       ) : (
         <>
-          <Feedback right={checked}>
-            <ol className="order-answer">{q.sentences.map((s, i) => <li key={i}>{s}</li>)}</ol>
-          </Feedback>
-          <button className="btn primary" onClick={() => onNext({ right: checked, given: built.map(i => q.sentences[i]).join(' ') })}>下一題</button>
+          <Feedback right={checked}>依上面的順序</Feedback>
+          {/* Right or wrong, the right order with each sentence's 中文. */}
+          <div className="section-title">正確順序</div>
+          <ol className="order-answer card">
+            {q.sentences.map((s, i) => <li key={i}>{s.text}<Translation zh={s.zh} /></li>)}
+          </ol>
+          <button className="btn primary" onClick={() => onNext({ right: checked, given: built.map(i => q.sentences[i].text).join(' ') })}>下一題</button>
         </>
       )}
     </>
@@ -296,7 +348,7 @@ function asked(q: QuizQuestion) {
     case 'zhen': case 'spell': return `${q.src.item.zh} ${q.src.item.pos ?? ''}`.trim()
     case 'cloze': return gaps(q.parts)
     case 'phrase': return gaps(q.parts)
-    case 'forms': return `${q.base} 的${q.labels.join('、')}`
+    case 'forms': return `${q.base} 的${q.labels.join('、')}和中文意思`
     case 'order': return q.title
   }
 }
@@ -305,8 +357,8 @@ function rightAnswer(q: QuizQuestion) {
     case 'enzh': case 'zhen': case 'phrase': return q.options[q.answer]
     case 'spell': return q.src.item.text
     case 'cloze': return q.options[q.answer]
-    case 'forms': return q.labels.map((l, i) => `${l} ${q.answers[i]}`).join('，')
-    case 'order': return q.sentences.join(' ')
+    case 'forms': return [...q.labels.map((l, i) => `${l} ${q.answers[i]}`), `中文 ${q.meaning.options[q.meaning.answer]}`].join('，')
+    case 'order': return q.sentences.map(s => s.text).join(' ')
   }
 }
 

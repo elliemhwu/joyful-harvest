@@ -10,15 +10,19 @@ first, then 課外閱讀; the tutor sets each unit's type.
 
 Two quizzes draw from the official words and phrases of the units you tick (names and places such as
 France or UNESCO are left out; tick 單字 and/or 片語):
-- 單字抽考: one question type — 拼寫 (看中文拼英文, first and last letters shown), 英選中, 中選英, or 綜合 (a mix
-  of the three) — and 10 / 20 / 30 questions or 全部.
+- 單字抽考: one question type — 拼寫 (看中文拼英文, first and last letters shown; words only, phrases are
+  never spelled), 英選中, 中選英, or 綜合 (a mix of the three) — and 10 / 20 / 30 questions or 全部.
 - 綜合測驗: like a school quiz, 15 / 25 / 35 questions in sections (no plain word questions — those are
-  單字抽考's): 單字變化 (past forms in two boxes, or a plural; only where the tutor entered forms),
-  例句挖空 (pick, of four, the word blanked out of its example; the wrong options are other words in the
-  same form, e.g. all past tense), 片語填空 (pick the phrase blanked out of its example) and 段落排序 (put
-  up to five sentences of a paragraph in order). Each item is asked once.
-The results page shows the score and every wrong answer, retests just the wrong ones, and can add
-them to 澆水複習. Question building is pure logic in `src/lib/quiz.ts`.
+  單字抽考's): 單字變化 (past forms in two boxes, or a plural, plus picking the 中文 meaning; any part
+  wrong makes the question wrong; only where the tutor entered forms), 例句挖空 (pick, of four, the word
+  blanked out of its sentence; the wrong options are other words in the same form, e.g. all past
+  tense), 片語填空 (pick the phrase blanked out of its sentence; the wrong options have as many words as
+  there are blanks) and 段落排序 (put up to five sentences of a paragraph in order). Each item is asked once.
+Blanks use the item's sentence in the reading (marked by the tutor), so its 中文 shows after answering;
+an item that isn't marked anywhere falls back to its example, which has no 中文. After any four-option
+question every option shows its meaning (中文 under English, English under 中文), and 段落排序 shows
+every sentence's 中文. The results page shows the score and every wrong answer, retests just the wrong
+ones, and can add them to 澆水複習. Question building is pure logic in `src/lib/quiz.ts`.
 
 Every card review (撒種, 澆水複習, 官方重點, 單字總複習, 有點難) uses one flashcard mode modelled
 on Quizlet's flashcards: the English term on the front (read aloud, just the term), tap to flip,
