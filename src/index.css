@@ -178,3 +178,13 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .fc-end { gap: 10px; padding: 28px 18px; }
 .fc-tally { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .fc-tally .pile.learning { margin-left: 10px; }
+
+/* Read-aloud player (聽整段) */
+.player { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; padding: 10px 12px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.12); }
+.player .row { flex-wrap: wrap; row-gap: 8px; }
+.player .grow { white-space: nowrap; }
+.player .seg button { padding: 6px 10px; }
+.player-main { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--accent); color: var(--onAccent);
+  display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.sentence.now { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }

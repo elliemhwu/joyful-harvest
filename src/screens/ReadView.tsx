@@ -7,6 +7,8 @@ import { speak } from '../lib/speech'
 import type { Paragraph, Sentence, StudyItem, Unit } from '../lib/types'
 import { Icon } from '../ui'
 import ItemDetails from './ItemDetails'
+import { useReadAloud } from '../lib/readAloud'
+import ReadAloudBar from './ReadAloud'
 
 interface Range { start: number; end: number; ref: string }
 
@@ -42,6 +44,8 @@ export default function ReadView({ unit, paragraph, onDone }: {
   const [showZh, setShowZh] = useState<Set<string>>(new Set())
   const [allZh, setAllZh] = useState(false)
   const [taps, setTaps] = useState(0)
+  const texts = useMemo(() => paragraph.sentences.map(s => s.text), [paragraph])
+  const player = useReadAloud(texts)
 
   const toggleZh = (id: string) => setShowZh(prev => {
     const next = new Set(prev)
@@ -66,8 +70,8 @@ export default function ReadView({ unit, paragraph, onDone }: {
       </div>
 
       <div className={`card reading ${allZh ? 'with-zh' : ''}`}>
-        {paragraph.sentences.map(s => (
-          <span key={s.id} className="sentence">
+        {paragraph.sentences.map((s, si) => (
+          <span key={s.id} className={player.status !== 'idle' && player.at === si ? 'sentence now' : 'sentence'}>
             {segments(s).map((seg, i) => {
               if (!seg.covering.length) return <span key={i}>{seg.text}</span>
               const cls = seg.covering.map(r => {
@@ -116,12 +120,8 @@ export default function ReadView({ unit, paragraph, onDone }: {
         </div>
       )}
 
-      <div className="row gap">
-        <button className="btn ghost grow" onClick={() => speak(paragraph.sentences.map(s => s.text).join(' '), 0.85)}>
-          <Icon name="volume" /> 聽整段
-        </button>
-        <button className="btn ghost grow" onClick={() => setAllZh(v => !v)}>{allZh ? '隱藏中文' : '全部中文'}</button>
-      </div>
+      <ReadAloudBar player={player} total={paragraph.sentences.length} />
+      <button className="btn ghost" onClick={() => setAllZh(v => !v)}>{allZh ? '隱藏中文' : '全部中文'}</button>
       <button className="btn primary" onClick={() => onDone(taps)}>我讀完了 I'm done reading</button>
     </div>
   )

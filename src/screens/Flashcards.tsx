@@ -6,7 +6,7 @@ import {
   canUndo, currentId, finished, initDeck, mark, nextRound, roundDone, roundGrades, tally, undo,
   type DeckState, type Grade, type Mark,
 } from '../lib/flashcards'
-import { speak } from '../lib/speech'
+import { speak, stopSpeech } from '../lib/speech'
 import { HARD_PREFIX, rate, Rating, setHard } from '../lib/srs'
 import type { StudyItem } from '../lib/types'
 import { Bar, Icon } from '../ui'
@@ -83,7 +83,7 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
   const latest = useRef(deck)
   latest.current = deck
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => { void save(latest.current) }, [])
+  useEffect(() => () => { stopSpeech(); void save(latest.current) }, [])
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (roundDone(deck)) void save(deck) }, [deck])
 

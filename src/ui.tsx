@@ -21,6 +21,7 @@ const PATHS: Record<string, string> = {
   flag: 'M5 21V4 M5 4h12l-2.5 4L17 12H5',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   play: 'M8 5v14l11-7z',
+  stop: 'M7 7h10v10H7z',
   undo: 'M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
   pause: 'M8 5v14 M16 5v14',
   article: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h5',
