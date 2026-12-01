@@ -4,12 +4,17 @@ import { getKv, setKv } from './db'
 import { speak, stopSpeech } from './speech'
 
 export const SPEEDS = [
-  { label: '很慢', rate: 0.6 },
-  { label: '慢', rate: 0.75 },
-  { label: '正常', rate: 0.9 },
+  { label: '0.7×', rate: 0.7 },
+  { label: '0.85×', rate: 0.85 },
+  { label: '1×', rate: 1 },
 ] as const
 const RATE_KEY = 'readRate'
-const DEFAULT_RATE = 0.9
+const DEFAULT_RATE = 1
+
+/** A saved speed from an older version snaps to the nearest current one. */
+export function nearestSpeed(rate: number) {
+  return SPEEDS.reduce((best, s) => Math.abs(s.rate - rate) < Math.abs(best - rate) ? s.rate : best, SPEEDS[0].rate as number)
+}
 
 export type PlayerStatus = 'idle' | 'playing' | 'paused'
 
@@ -19,7 +24,7 @@ export type PlayerStatus = 'idle' | 'playing' | 'paused'
  * stops it; reading a single word aloud pauses it.
  */
 export function useReadAloud(sentences: string[]) {
-  const rate = useLiveQuery(() => getKv<number>(RATE_KEY, DEFAULT_RATE)) ?? DEFAULT_RATE
+  const rate = nearestSpeed(useLiveQuery(() => getKv<number>(RATE_KEY, DEFAULT_RATE)) ?? DEFAULT_RATE)
   const [status, setStatus] = useState<PlayerStatus>('idle')
   const [at, setAt] = useState(0)
 

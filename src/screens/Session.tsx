@@ -55,14 +55,18 @@ export default function Session({ unitId, paragraphId }: { unitId: string; parag
       <TopBar onBack={() => go({ name: 'home' })} title={`${unit.title} · ${paragraphName(paragraph, index)}`} />
       {step !== 'done' && (
         <div className="steps">
-          {STEPS.map(s => (
-            <span key={s.id} className={s.id === step ? 'step on' : 'step'}>{s.label}</span>
-          ))}
+          {/* 撒種 and 閱讀 can be switched freely; 檢查 comes after reading. */}
+          {STEPS.map(s => s.id === 'check' || s.id === step
+            ? <span key={s.id} className={s.id === step ? 'step on' : 'step'}>{s.label}</span>
+            : <button key={s.id} className="step" onClick={() => setStep(s.id)}>{s.label}</button>)}
         </div>
       )}
 
       {step === 'learn' && (cards.length
-        ? <Flashcards cards={cards} doneLabel="開始閱讀" onDone={() => setStep('read')} />
+        ? <>
+          <Flashcards cards={cards} doneLabel="開始閱讀" onDone={() => setStep('read')} />
+          <button className="btn ghost small-btn skip-read" onClick={() => setStep('read')}>跳過單字卡，直接閱讀 →</button>
+        </>
         : <button className="btn primary" onClick={() => setStep('read')}>開始閱讀</button>)}
       {step === 'read' && <ReadView unit={unit} paragraph={paragraph} onDone={afterRead} />}
       {step === 'check' && <Check questions={quiz} onDone={finish} />}

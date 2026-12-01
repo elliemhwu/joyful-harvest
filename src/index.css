@@ -59,6 +59,8 @@ button:disabled { cursor: default; }
 .steps { display: flex; gap: 6px; }
 .step { flex: 1; text-align: center; font-size: 13px; padding: 6px 0; border-radius: 999px; background: var(--surface); color: var(--muted); }
 .step.on { background: var(--accent); color: var(--onAccent); font-weight: 600; }
+button.step { border: none; font: inherit; font-size: 13px; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.skip-read { align-self: center; color: var(--muted); }
 
 .zh { font-size: 20px; }
 .example { font-style: italic; color: var(--muted); }

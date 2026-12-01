@@ -154,3 +154,17 @@ test('reads just the term aloud: on each new card, and from 🔊', async ({ page
   await page.getByRole('button', { name: '聽例句' }).first().click()
   await expect.poll(spoken).toEqual(['seed', 'seed', 'harvest', 'take care of something', 'The seed will grow.'])
 })
+
+test('撒種 can be skipped: straight to reading, and back to the cards', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: '跳過單字卡，直接閱讀 →' }).click()
+  await expect(page.getByRole('button', { name: /我讀完了/ })).toBeVisible()
+
+  // The step tabs switch between cards and reading.
+  await page.getByRole('button', { name: '撒種', exact: true }).click()
+  await expect(count(page)).toHaveText('1 / 4')
+  await page.getByRole('button', { name: '閱讀', exact: true }).click()
+  await page.getByRole('button', { name: /我讀完了/ }).click()
+  await expect(page.getByText('今天的種子撒好了！')).toBeVisible()
+})
