@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  inflections, KINDS, letterHint, makeQuestion, mixedQuiz, norm, orderQuestion, parseForms, phraseAlts,
+  inflections, letterHint, MIXED_KINDS, makeQuestion, mixedQuiz, norm, orderQuestion, parseForms, phraseAlts,
   phraseCloze, quizPool, spelledRight, vocabQuiz, wordCloze, type Src,
 } from './quiz'
 import type { LexItem, Unit } from './types'
@@ -21,9 +21,10 @@ describe('phrase notation', () => {
     expect(phraseAlts('throw away… / throw… away')).toEqual([['throw', 'away', '…'], ['throw', '…', 'away']])
     expect(phraseAlts('chances are + (that) 子句')).toEqual([['chances', 'are', '+']])
   })
-  it('hints the first letter of each word and keeps placeholders', () => {
-    expect(letterHint('mistake A for B')).toBe('m______ A f__ B')
-    expect(letterHint('seed')).toBe('s___')
+  it('hints the first and last letter of each word and keeps placeholders', () => {
+    expect(letterHint('mistake A for B')).toBe('m_____e A f_r B')
+    expect(letterHint('seed')).toBe('s__d')
+    expect(letterHint('go on')).toBe('go on')
   })
   it('accepts a spelling with or without sb/sth, in any case, and nothing else', () => {
     const item = phrase('take care of sb/sth', '照顧', '')
@@ -107,7 +108,7 @@ describe('building quizzes', () => {
   })
   it('段落排序 never starts in order', () => {
     for (let i = 0; i < 20; i++) {
-      const q = orderQuestion({ unitId: 'u1', title: 'Garden', sentences: ['1', '2', '3', '4', '5', '6'] }, rng)!
+      const q = orderQuestion({ id: 'p1', unitId: 'u1', title: 'Garden', sentences: ['1', '2', '3', '4', '5', '6'] }, rng)!
       expect(q.kind === 'order' && q.sentences).toHaveLength(5)
       expect(q.kind === 'order' && q.shuffled.every((v, j) => v === j)).toBe(false)
     }
@@ -117,17 +118,29 @@ describe('building quizzes', () => {
     const tag = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))
     const many = Array.from({ length: 60 }, (_, i) => src(word(`word${tag(i)}`, `字${i}`, { example: `The word${tag(i)} is here.`, pos: 'v.', forms: i < 10 ? `w${tag(i)}ed, w${tag(i)}en` : undefined })))
     const ps = Array.from({ length: 12 }, (_, i) => src(phrase(`go ${tag(i)}`, `繼續${i}`, `They go ${tag(i)} now.`)))
-    const paragraphs = [{ unitId: 'u1', title: 'A', sentences: ['1', '2', '3', '4'] }, { unitId: 'u1', title: 'B', sentences: ['1', '2', '3'] }]
+    // Two paragraphs of the same unit: both can be asked.
+    const paragraphs = [{ id: 'p1', unitId: 'u1', title: 'A', sentences: ['1', '2', '3', '4'] }, { id: 'p2', unitId: 'u1', title: 'A', sentences: ['1', '2', '3'] }]
     for (const n of [15, 25, 35]) {
       const qs = mixedQuiz([...many, ...ps], [...many, ...ps], paragraphs, n, rng)
       expect(qs).toHaveLength(n)
-      const order = KINDS.map(k => k.kind)
+      const order = MIXED_KINDS
       const at = qs.map(q => order.indexOf(q.kind))
       expect(at).toEqual([...at].sort((a, b) => a - b))
       expect(new Set(qs.map(q => q.kind))).toEqual(new Set(order))
+      expect(qs.filter(q => q.kind === 'order')).toHaveLength(n === 15 ? 1 : 2)
       const ids = qs.flatMap(q => q.kind === 'order' ? [] : [q.src.item.id])
       expect(new Set(ids).size).toBe(ids.length)
     }
+  })
+  it('例句挖空 offers four words in the same form as the answer', () => {
+    const past = [['emphasize', '強調', 'The teacher emphasized the rules.'], ['steal', '偷', 'Someone stole my bike.'],
+      ['identify', '辨認', 'She identified the bird.'], ['visit', '拜訪', 'We visited Grandma.'], ['plant', '種植', 'I plant trees.']]
+      .map(([t, z, e]) => src(word(t, z, { example: e, pos: 'v.', forms: t === 'steal' ? 'stole, stolen' : undefined })))
+    const q = makeQuestion('cloze', past[0], [...past, ...pool], rng)!
+    expect(q.kind).toBe('cloze')
+    if (q.kind !== 'cloze') return
+    expect(q.options[q.answer]).toBe('emphasized')
+    expect(new Set(q.options)).toEqual(new Set(['emphasized', 'stole', 'identified', 'visited']))
   })
   it('綜合測驗 on a small range asks what it can', () => {
     const qs = mixedQuiz(pool, pool, [], 35, rng)

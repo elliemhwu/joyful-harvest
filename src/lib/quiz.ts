@@ -29,9 +29,12 @@ export type QuizQuestion =
   | { id: string; kind: 'enzh' | 'zhen'; src: Src; options: string[]; answer: number }
   | { id: string; kind: 'phrase'; src: Src; parts: Part[]; options: string[]; answer: number }
   | { id: string; kind: 'spell'; src: Src; hint: string }
-  | { id: string; kind: 'cloze'; src: Src; parts: Part[]; answer: string; hint: string }
+  | { id: string; kind: 'cloze'; src: Src; parts: Part[]; options: string[]; answer: number }
   | { id: string; kind: 'forms'; src: Src; base: string; labels: string[]; answers: string[] }
   | { id: string; kind: 'order'; unitId: string; title: string; sentences: string[]; shuffled: number[] }
+
+/** What 綜合測驗 asks, in order. The plain word questions are left to 單字抽考. */
+export const MIXED_KINDS: QuizKind[] = ['forms', 'cloze', 'phrase', 'order']
 
 type Rng = () => number
 
@@ -82,9 +85,11 @@ export function phraseAlts(text: string): string[][] {
 const isPlaceholder = (w: string) => PLACEHOLDER.test(w)
 export const keywords = (alt: string[]) => alt.filter(w => !isPlaceholder(w)).map(w => norm(w))
 
-/** "m______ A f__ B": the first letter of each word, the rest as gaps. */
+/** "m_____e A f_r B": the first and last letter of each word, the rest as gaps. */
 export function letterHint(text: string) {
-  return phraseAlts(text)[0].map(w => isPlaceholder(w) ? w : w[0] + '_'.repeat(Math.max(0, w.length - 1))).join(' ')
+  return phraseAlts(text)[0]
+    .map(w => isPlaceholder(w) || w.length <= 2 ? w : w[0] + '_'.repeat(w.length - 2) + w.at(-1))
+    .join(' ')
 }
 
 /** Whether a typed answer spells the word or phrase (placeholders like sb/sth may be left out). */
@@ -169,8 +174,21 @@ function partsOf(sentence: string, toks: Tok[], blanks: number[]): Part[] {
   return parts
 }
 
+const clozeCache = new WeakMap<LexItem, { parts: Part[]; answer: string } | null>()
+
 /** The example with the word blanked out, and the word as it appears there. */
 export function wordCloze(item: LexItem): { parts: Part[]; answer: string } | null {
+  if (!clozeCache.has(item)) clozeCache.set(item, findWord(item))
+  return clozeCache.get(item)!
+}
+
+/** How a word appears in its example: as it is, or with -s, -ing, or a past form. */
+export function wordShape(item: LexItem, as: string) {
+  const t = as.toLowerCase()
+  return t === item.text.toLowerCase() ? 'base' : t.endsWith('ing') ? 'ing' : t.endsWith('s') ? 's' : 'past'
+}
+
+function findWord(item: LexItem): { parts: Part[]; answer: string } | null {
   if (item.kind !== 'word' || !item.example || /\s/.test(item.text.trim())) return null
   const toks = tokens(item.example)
   const forms = inflections(item.text, formsOf(item))
@@ -275,7 +293,12 @@ export function makeQuestion(kind: Exclude<QuizKind, 'order'>, src: Src, pool: S
     case 'forms': { const f = parseForms(src.item); return f && { id, kind, src, ...f } }
     case 'cloze': {
       const c = wordCloze(src.item)
-      return c && { id, kind, src, parts: c.parts, answer: c.answer, hint: c.answer[0] + '_'.repeat(c.answer.length - 1) }
+      if (!c) return null
+      const right = c.answer.toLowerCase()
+      const wrong = clozeDistractors(src, right, wordShape(src.item, right), pool, rng)
+      if (wrong.length < 3) return null
+      const options = shuffle([right, ...wrong], rng)
+      return { id, kind, src, parts: c.parts, options, answer: options.indexOf(right) }
     }
     case 'phrase': {
       const parts = phraseCloze(src.item)
@@ -286,7 +309,27 @@ export function makeQuestion(kind: Exclude<QuizKind, 'order'>, src: Src, pool: S
   }
 }
 
-export interface ParagraphSrc { unitId: string; title: string; sentences: string[] }
+/**
+ * Wrong options for 例句挖空, each a real word as it appears in its own example
+ * and in the same shape as the answer (all -ed, all -s…), so the form doesn't give it away.
+ */
+function clozeDistractors(src: Src, right: string, shape: string, pool: Src[], rng: Rng, n = 3) {
+  const score = (s: Src, as: string) => (wordShape(s.item, as) === shape ? 0 : 2) + (s.item.pos === src.item.pos ? 0 : 1)
+  const seen = new Set([right, src.item.zh])
+  const ranked = shuffle(pool, rng)
+    .flatMap(s => { const c = wordCloze(s.item); return c ? [{ s, as: c.answer.toLowerCase() }] : [] })
+    .sort((a, b) => score(a.s, a.as) - score(b.s, b.as))
+  const out: string[] = []
+  for (const { s, as } of ranked) {
+    if (seen.has(as) || seen.has(s.item.zh)) continue
+    seen.add(as); seen.add(s.item.zh)
+    out.push(as)
+    if (out.length === n) break
+  }
+  return out
+}
+
+export interface ParagraphSrc { id: string; unitId: string; title: string; sentences: string[] }
 
 /** Up to five sentences in a row from a paragraph, shuffled (never already in order). */
 export function orderQuestion(p: ParagraphSrc, rng: Rng = Math.random, size = 5): QuizQuestion | null {
@@ -316,21 +359,21 @@ export function vocabQuiz(pool: Src[], optionPool: Src[], type: VocabType, n: nu
   return out
 }
 
-const WEIGHTS: Record<QuizKind, number> = { enzh: 3, zhen: 3, spell: 3, forms: 2, cloze: 3, phrase: 3, order: 1 }
+const WEIGHTS: Partial<Record<QuizKind, number>> = { forms: 2, cloze: 4, phrase: 4, order: 1 }
 // Scarce kinds pick their items first so they aren't used up by the common ones.
-const FILL_ORDER: QuizKind[] = ['order', 'forms', 'phrase', 'cloze', 'spell', 'zhen', 'enzh']
-const TOP_UP: QuizKind[] = ['enzh', 'zhen', 'spell', 'cloze', 'phrase']
+const FILL_ORDER: QuizKind[] = ['order', 'forms', 'phrase', 'cloze']
+const TOP_UP: QuizKind[] = ['cloze', 'phrase', 'forms']
 
-/** 綜合測驗: n questions spread over every kind the range allows, each item asked once, grouped by kind. */
+/** 綜合測驗: n questions spread over the kinds the range allows, each item asked once, grouped by kind. */
 export function mixedQuiz(pool: Src[], optionPool: Src[], paragraphs: ParagraphSrc[], n: number, rng: Rng = Math.random): QuizQuestion[] {
   const can = (k: QuizKind) => k === 'order'
     ? paragraphs.filter(p => p.sentences.length >= 3).length
     : pool.filter(s => makeQuestion(k, s, optionPool, () => 0.5)).length
-  const caps = Object.fromEntries(KINDS.map(({ kind }) => [kind, kind === 'order' ? Math.min(3, can(kind)) : can(kind)])) as Record<QuizKind, number>
-  const kinds = KINDS.map(k => k.kind).filter(k => caps[k] > 0)
-  const total = kinds.reduce((s, k) => s + WEIGHTS[k], 0)
+  const caps = Object.fromEntries(MIXED_KINDS.map(kind => [kind, kind === 'order' ? Math.min(3, can(kind)) : can(kind)])) as Record<QuizKind, number>
+  const kinds = MIXED_KINDS.filter(k => caps[k] > 0)
+  const total = kinds.reduce((s, k) => s + WEIGHTS[k]!, 0)
   // Largest remainder, so the parts add up to n.
-  const raw = kinds.map(k => ({ k, v: (n * WEIGHTS[k]) / total }))
+  const raw = kinds.map(k => ({ k, v: (n * WEIGHTS[k]!) / total }))
   const target = Object.fromEntries(raw.map(r => [r.k, Math.floor(r.v)])) as Record<QuizKind, number>
   let left = n - raw.reduce((s, r) => s + Math.floor(r.v), 0)
   for (const r of [...raw].sort((a, b) => (b.v % 1) - (a.v % 1))) if (left-- > 0) target[r.k]++
@@ -340,9 +383,9 @@ export function mixedQuiz(pool: Src[], optionPool: Src[], paragraphs: ParagraphS
   const items = shuffle(pool, rng)
   const take = (k: QuizKind) => {
     if (k === 'order') {
-      const p = shuffle(paragraphs, rng).find(p => !used.has(`p:${p.unitId}:${p.title}`) && p.sentences.length >= 3)
+      const p = shuffle(paragraphs, rng).find(p => !used.has(`p:${p.id}`) && p.sentences.length >= 3)
       if (!p) return false
-      used.add(`p:${p.unitId}:${p.title}`)
+      used.add(`p:${p.id}`)
       const q = orderQuestion(p, rng)
       if (q) byKind.get(k)!.push(q)
       return !!q
@@ -361,5 +404,5 @@ export function mixedQuiz(pool: Src[], optionPool: Src[], paragraphs: ParagraphS
     progress = false
     for (const k of TOP_UP) if (short > 0 && take(k)) { short--; progress = true }
   }
-  return KINDS.flatMap(({ kind }) => shuffle(byKind.get(kind)!, rng))
+  return MIXED_KINDS.flatMap(kind => shuffle(byKind.get(kind)!, rng))
 }

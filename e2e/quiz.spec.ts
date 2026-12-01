@@ -17,7 +17,9 @@ const BY_ZH: Record<string, string> = {
   照顧: 'take care of sb/sth', 放棄: 'give up', 尋找: 'in search of…', 期待: 'look forward to…',
 }
 const BY_EN = Object.fromEntries(Object.entries(BY_ZH).map(([zh, en]) => [en, zh]))
-const CLOZE: Record<string, string> = { 種子: 'seed', 收成: 'harvest', 偷: 'stole', 花園: 'garden', 澆水: 'water', 草莓: 'strawberry' }
+const CLOZE: [string, string][] = [
+  ['plant a', 'seed'], ['big this year', 'harvest'], ['my bike', 'stole'], ['full of flowers', 'garden'], ['the plants', 'water'], ['is sweet', 'strawberry'],
+]
 const FORMS: Record<string, string[]> = { steal: ['stole', 'stolen'], strawberry: ['strawberries'], give: ['gave', 'given'] }
 const PHRASE_BY_SENTENCE: [string, string][] = [
   ['little brother', 'take care of sb/sth'], ['dream', 'give up'], ['food', 'in search of…'], ['trip', 'look forward to…'],
@@ -50,11 +52,24 @@ async function answer(page: Page, right = true) {
     }
     case '看中文拼英文': await type(BY_ZH[(await main(page).locator('.quiz-term').textContent())!].replace(' sb/sth', '')); break
     case '例句挖空': {
-      const hint = (await main(page).getByText(/^提示：/).textContent())!
-      await type(CLOZE[hint.replace('提示：', '').split('　')[0]])
+      // Four words to pick from, no hint.
+      await expect(main(page).locator('.option')).toHaveCount(4)
+      await expect(main(page).getByText(/提示/)).toHaveCount(0)
+      const sentence = (await main(page).locator('.quiz-sentence').textContent())!
+      await pick(page, CLOZE.find(([s]) => sentence.includes(s))![1])
       break
     }
-    case '單字變化': await type(...FORMS[(await main(page).locator('.quiz-term').textContent())!]); break
+    case '單字變化': {
+      const forms = FORMS[(await main(page).locator('.quiz-term').textContent())!]
+      // Past and past participle each get their own box.
+      await expect(main(page).locator('input.quiz-input')).toHaveCount(forms.length)
+      if (forms.length === 2) {
+        await expect(main(page).getByRole('textbox', { name: '過去式' })).toBeVisible()
+        await expect(main(page).getByRole('textbox', { name: '過去分詞' })).toBeVisible()
+      }
+      await type(...forms)
+      break
+    }
     case '片語填空': {
       const sentence = (await main(page).locator('.quiz-sentence').textContent())!
       const hit = PHRASE_BY_SENTENCE.find(([s]) => sentence.includes(s))![1]
@@ -87,8 +102,8 @@ test('單字抽考: pick a range and a type, spell the words, retest the wrong o
   await page.getByRole('button', { name: '開始單字抽考（6 題）' }).click()
 
   await expect(main(page).getByText('第 1 / 6 題')).toBeVisible()
-  // The hint shows the first letter and how long the word is.
-  await expect(main(page).locator('.hint')).toHaveText(/^[a-z]_+$/)
+  // The hint shows the first and last letters and how long the word is.
+  await expect(main(page).locator('.hint')).toHaveText(/^[a-z]_+[a-z]$/)
   expect(await answer(page, false)).toBe('看中文拼英文')
   for (let i = 0; i < 5; i++) await answer(page)
 
@@ -112,7 +127,7 @@ test('單字抽考: pick a range and a type, spell the words, retest the wrong o
   await expect(page.getByText('全對，太厲害了！')).toBeVisible()
 })
 
-test('綜合測驗: every kind of question, in sections, all answered right', async ({ page }) => {
+test('綜合測驗: 單字變化, 例句挖空, 片語填空 and 段落排序 in sections, all answered right', async ({ page }) => {
   await importQuiz(page)
   await page.getByRole('button', { name: /綜合測驗/ }).click()
   await page.getByRole('button', { name: '全選課文' }).click()
@@ -123,8 +138,7 @@ test('綜合測驗: every kind of question, in sections, all answered right', as
   await expect(main(page).getByText(/^第 1 \/ 11 題$/)).toBeVisible()
   const kinds: string[] = []
   for (let i = 0; i < 11; i++) kinds.push(await answer(page))
-  const sections = ['看英文選中文', '看中文選英文', '看中文拼英文', '單字變化', '例句挖空', '片語填空', '段落排序']
-  expect([...new Set(kinds)]).toEqual(sections.filter(s => kinds.includes(s)))
-  for (const s of ['單字變化', '例句挖空', '片語填空', '段落排序']) expect(kinds).toContain(s)
+  // No plain word questions: those are for 單字抽考.
+  expect([...new Set(kinds)]).toEqual(['單字變化', '例句挖空', '片語填空', '段落排序'])
   await expect(page.locator('.quiz-score')).toHaveText('11 / 11')
 })

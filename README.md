@@ -10,12 +10,13 @@ first, then 課外閱讀; the tutor sets each unit's type.
 
 Two quizzes draw from the official words and phrases of the units you tick (names and places such as
 France or UNESCO are left out; tick 單字 and/or 片語):
-- 單字抽考: one question type — 拼寫 (看中文拼英文, first letter shown), 英選中, 中選英, or 綜合 (a mix
+- 單字抽考: one question type — 拼寫 (看中文拼英文, first and last letters shown), 英選中, 中選英, or 綜合 (a mix
   of the three) — and 10 / 20 / 30 questions or 全部.
-- 綜合測驗: like a school quiz, 15 / 25 / 35 questions in sections: 看英文選中文, 看中文選英文,
-  看中文拼英文, 單字變化 (past forms and plurals, only where the tutor entered forms), 例句挖空 (type the
-  word as it appears in its example), 片語填空 (pick the phrase blanked out of its example) and
-  段落排序 (put up to five sentences of a paragraph in order). Each item is asked once.
+- 綜合測驗: like a school quiz, 15 / 25 / 35 questions in sections (no plain word questions — those are
+  單字抽考's): 單字變化 (past forms in two boxes, or a plural; only where the tutor entered forms),
+  例句挖空 (pick, of four, the word blanked out of its example; the wrong options are other words in the
+  same form, e.g. all past tense), 片語填空 (pick the phrase blanked out of its example) and 段落排序 (put
+  up to five sentences of a paragraph in order). Each item is asked once.
 The results page shows the score and every wrong answer, retests just the wrong ones, and can add
 them to 澆水複習. Question building is pure logic in `src/lib/quiz.ts`.
 

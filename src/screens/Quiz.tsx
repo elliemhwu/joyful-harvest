@@ -40,7 +40,7 @@ export default function Quiz({ mode }: { mode: QuizMode }) {
   const build = () => {
     if (mode === 'vocab') return vocabQuiz(pool, optionPool, type, size || pool.length)
     const paragraphs: ParagraphSrc[] = chosen.flatMap(u => u.data.paragraphs.map(p => ({
-      unitId: u.id, title: u.data.title, sentences: p.sentences.map(s => s.text),
+      id: p.id, unitId: u.id, title: u.data.title, sentences: p.sentences.map(s => s.text),
     })))
     return mixedQuiz(pool, optionPool, paragraphs, size)
   }
@@ -71,7 +71,7 @@ export default function Quiz({ mode }: { mode: QuizMode }) {
       <div className="muted small">
         {mode === 'vocab'
           ? '勾選範圍，從裡面的官方單字和片語隨機抽考。'
-          : '像學校小考一樣：英選中、中選英、拼字、單字變化、例句挖空、片語填空和段落排序都會考到。'}
+          : '像學校小考一樣：單字變化（過去式、過去分詞、複數）、例句挖空、片語填空和段落排序。'}
       </div>
 
       <UnitPicker units={units} picked={picked} setPicked={setPicked}
@@ -129,7 +129,7 @@ function QuizRun({ questions, onAgain, onRetry, onHome }: {
         <span className="kind">{kindLabel(q.kind)}</span>
       </div>
       {q.kind === 'order' ? <OrderQ key={k} q={q} onNext={next} />
-        : q.kind === 'spell' || q.kind === 'cloze' || q.kind === 'forms' ? <TypeQ key={k} q={q} onNext={next} />
+        : q.kind === 'spell' || q.kind === 'forms' ? <TypeQ key={k} q={q} onNext={next} />
           : <ChoiceQ key={k} q={q} onNext={next} />}
     </>
   )
@@ -157,7 +157,7 @@ function Feedback({ right, children }: { right: boolean; children?: ReactNode })
   return <div className={right ? 'feedback right' : 'feedback wrong'}>{right ? '答對了！' : <>正確答案：{children}</>}</div>
 }
 
-function ChoiceQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'enzh' | 'zhen' | 'phrase' }>; onNext: OnNext }) {
+function ChoiceQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'enzh' | 'zhen' | 'phrase' | 'cloze' }>; onNext: OnNext }) {
   const [picked, setPicked] = useState<number | null>(null)
   const { item } = q.src
   const done = picked !== null
@@ -173,9 +173,9 @@ function ChoiceQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'enzh' | 'zhe
       {q.kind === 'zhen' && (
         <div className="quiz-prompt"><span className="quiz-term">{item.zh}</span> {item.pos && <span className="muted">{item.pos}</span>}</div>
       )}
-      {q.kind === 'phrase' && (
+      {(q.kind === 'phrase' || q.kind === 'cloze') && (
         <>
-          <div className="muted small">選出適合填入空格的片語</div>
+          <div className="muted small">選出適合填入空格的{q.kind === 'phrase' ? '片語' : '單字'}</div>
           <Sentence parts={q.parts} open={done} />
         </>
       )}
@@ -188,7 +188,7 @@ function ChoiceQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'enzh' | 'zhe
       {done && (
         <>
           <Feedback right={picked === q.answer}>{q.options[q.answer]}</Feedback>
-          {q.kind === 'phrase' && <div className="muted small">{item.text}　{item.zh}</div>}
+          {(q.kind === 'phrase' || q.kind === 'cloze') && <div className="muted small">{item.text}　{item.zh}</div>}
           <button className="btn primary" onClick={() => onNext({ right: picked === q.answer, given: q.options[picked] })}>下一題</button>
         </>
       )}
@@ -196,59 +196,55 @@ function ChoiceQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'enzh' | 'zhe
   )
 }
 
-function TypeQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'spell' | 'cloze' | 'forms' }>; onNext: OnNext }) {
+function TypeQ({ q, onNext }: { q: Extract<QuizQuestion, { kind: 'spell' | 'forms' }>; onNext: OnNext }) {
+  // 單字變化 has a box per form (過去式 and 過去分詞 apart), each marked right or wrong.
   const labels = q.kind === 'forms' ? q.labels : ['']
   const [values, setValues] = useState(labels.map(() => ''))
-  const [right, setRight] = useState<boolean | null>(null)
+  const [marks, setMarks] = useState<boolean[] | null>(null)
   const { item } = q.src
+  const right = marks?.every(Boolean) ?? null
 
-  const correct = q.kind === 'spell' ? item.text : q.kind === 'cloze' ? q.answer : q.answers.join(', ')
-  const check = () => q.kind === 'spell' ? spelledRight(values[0], item)
-    : q.kind === 'cloze' ? norm(values[0]) === norm(q.answer)
-      : q.answers.every((a, i) => norm(values[i]) === norm(a))
-  const given = values.map(v => v.trim()).join(', ')
+  const check = () => q.kind === 'spell' ? [spelledRight(values[0], item)] : q.answers.map((a, i) => norm(values[i]) === norm(a))
+  const filled = values.every(v => v.trim())
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (right === null) { if (values.some(v => v.trim())) setRight(check()) }
-    else onNext({ right, given })
+    if (!marks) { if (filled) setMarks(check()) }
+    else onNext({ right: !!right, given: values.map(v => v.trim()).join(' / ') })
   }
 
   return (
     <form className="stack" onSubmit={submit}>
-      {q.kind === 'spell' && (
+      {q.kind === 'spell' ? (
         <div className="quiz-prompt">
           <span className="quiz-term">{item.zh}</span> {item.pos && <span className="muted">{item.pos}</span>}
           <div className="hint">{q.hint}</div>
         </div>
-      )}
-      {q.kind === 'cloze' && (
-        <>
-          <Sentence parts={q.parts} open={right !== null} />
-          <div className="muted small">提示：{item.zh}　<span className="hint">{q.hint}</span></div>
-        </>
-      )}
-      {q.kind === 'forms' && (
+      ) : (
         <div className="quiz-prompt">
           <span className="quiz-term">{q.base}</span>
-          <span className="muted"> 的{q.labels.join('、')}</span>
+          <span className="muted"> 的{q.labels.join('和')}</span>
         </div>
       )}
-      {labels.map((label, i) => (
-        <label key={i} className="stack tight">
-          {label && <span className="muted small">{label}</span>}
-          <input className={`input quiz-input ${right === null ? '' : right ? 'right' : 'wrong'}`} value={values[i]}
-            aria-label={label || '答案'} autoFocus={i === 0} autoCapitalize="none" autoCorrect="off" autoComplete="off"
-            spellCheck={false} readOnly={right !== null}
-            onChange={e => setValues(v => v.map((x, j) => j === i ? e.target.value : x))} />
-        </label>
-      ))}
-      {right === null ? (
-        <button className="btn primary" type="submit" disabled={values.every(v => !v.trim())}>送出</button>
+      <div className={labels.length > 1 ? 'quiz-boxes' : 'stack'}>
+        {labels.map((label, i) => (
+          <label key={i} className="stack tight">
+            {label && <span className="muted small">{label}</span>}
+            <input className={`input quiz-input ${marks ? (marks[i] ? 'right' : 'wrong') : ''}`} value={values[i]}
+              aria-label={label || '答案'} autoFocus={i === 0} autoCapitalize="none" autoCorrect="off" autoComplete="off"
+              spellCheck={false} readOnly={!!marks}
+              onChange={e => setValues(v => v.map((x, j) => j === i ? e.target.value : x))} />
+          </label>
+        ))}
+      </div>
+      {!marks ? (
+        <button className="btn primary" type="submit" disabled={!filled}>送出</button>
       ) : (
         <>
           <div className="row gap">
-            <Feedback right={right}>{correct}</Feedback>
-            {q.kind !== 'forms' && <SayButton text={q.kind === 'cloze' ? q.answer : item.text} />}
+            <Feedback right={!!right}>
+              {q.kind === 'spell' ? item.text : q.labels.map((l, i) => `${l} ${q.answers[i]}`).join('，')}
+            </Feedback>
+            {q.kind === 'spell' && <SayButton text={item.text} />}
           </div>
           <button className="btn primary" type="submit">下一題</button>
         </>
@@ -308,8 +304,8 @@ function rightAnswer(q: QuizQuestion) {
   switch (q.kind) {
     case 'enzh': case 'zhen': case 'phrase': return q.options[q.answer]
     case 'spell': return q.src.item.text
-    case 'cloze': return q.answer
-    case 'forms': return q.answers.join(', ')
+    case 'cloze': return q.options[q.answer]
+    case 'forms': return q.labels.map((l, i) => `${l} ${q.answers[i]}`).join('，')
     case 'order': return q.sentences.join(' ')
   }
 }
