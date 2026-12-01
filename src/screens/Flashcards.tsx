@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { itemTitle, kindLabel, termSpeech } from '../lib/content'
 import { db, getKv, setKv } from '../lib/db'
 import {
@@ -50,13 +50,13 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
   const byId = useMemo(() => new Map(cards.map(c => [c.item.id, c])), [cards])
   const [deck, setDeck] = useState<DeckState>(() => initDeck(cards.map(c => c.item.id), { shuffle: prefs.shuffle }))
   const [flipped, setFlipped] = useState(false)
-  const [dx, setDx] = useState(0)
-  const [flying, setFlying] = useState(false)
-  const [dragging, setDragging] = useState(false)
   const [autoplay, setAutoplay] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [hint, setHint] = useState('往左滑：還在學習 · 往右滑：知道了')
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  // Dragging moves the card element directly (no React render per finger move), so it stays smooth.
+  const cardEl = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; dx: number; moved: boolean; frame: number } | null>(null)
+  const flying = useRef(false)
+  const lastRead = useRef('')
 
   // ☆ = on the unit's 有點難 pile. Stars the student set here win over scheduling.
   const unitIds = useMemo(() => [...new Set(cards.map(c => c.unitId))], [cards])
@@ -95,14 +95,30 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
 
   // Read the English when it comes into view: on a new card (English front) or on flipping to it.
   useEffect(() => {
-    if (!item || !say || !prefs.autoSpeak || item.kind === 'grammar') return
-    if (enFront !== flipped) speak(say)
+    if (!item || !say || !prefs.autoSpeak || item.kind === 'grammar' || enFront === flipped) return
+    // Once per appearance (React may run effects twice in development).
+    const key = `${deck.round}:${deck.index}:${flipped}`
+    if (lastRead.current === key) return
+    lastRead.current = key
+    speak(say)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [id, flipped, deck.round])
 
+  /** Puts the card at dx (0 = resting), with the 知道了 / 還在學習 frame fading in as it goes. */
+  const place = (dx: number, motion: '' | 'settle' | 'flying' = '') => {
+    const el = cardEl.current
+    if (!el) return
+    el.classList.toggle('settle', motion === 'settle')
+    el.classList.toggle('flying', motion === 'flying')
+    el.style.transform = dx ? `translateX(${dx}px) rotate(${dx / 18}deg)` : ''
+    el.style.setProperty('--swipe', String(Math.min(1, Math.abs(dx) / SWIPE_PX)))
+    el.dataset.dir = dx > 0 ? 'know' : dx < 0 ? 'learning' : ''
+  }
+  // A new card (or one brought back by undo) starts in the middle, before it is painted.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { flying.current = false; place(0) }, [id, deck.round])
+
   const go = (m: Mark) => {
-    setFlying(false)
-    setDx(0)
     setFlipped(false)
     setDeck(d => mark(d, m))
   }
@@ -112,20 +128,18 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
    * arrow keys sort at once, so quick taps are never lost.
    */
   const sort = (m: 'know' | 'learning', fly = false) => {
-    if (!item) return
+    if (!item || flying.current) return
     setAutoplay(false)
-    setHint(m === 'know' ? '按 ↶ 可以復原上一張' : '還在學習的卡片，這輪結束後會再出現')
     if (!fly) return go(m)
-    if (flying) return
-    setFlying(true)
-    setDx(m === 'know' ? 480 : -480)
+    flying.current = true
+    place((m === 'know' ? 1 : -1) * window.innerWidth * 1.2, 'flying')
     setTimeout(() => go(m), 180)
   }
 
   const back = () => {
     setAutoplay(false)
+    lastRead.current = ''
     setFlipped(false)
-    setDx(0)
     setDeck(undo)
   }
 
@@ -151,27 +165,32 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
   })
 
   const onDown = (e: PointerEvent) => {
-    if (flying) return
-    drag.current = { x: e.clientX, y: e.clientY, moved: false }
-    setDragging(true)
+    if (flying.current) return
+    drag.current = { x: e.clientX, dx: 0, moved: false, frame: 0 }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   const onMove = (e: PointerEvent) => {
     const d = drag.current
     if (!d) return
-    const x = e.clientX - d.x
-    if (Math.abs(x) > 6) d.moved = true
-    if (d.moved) setDx(x)
+    d.dx = e.clientX - d.x
+    if (Math.abs(d.dx) > 6) d.moved = true
+    // At most one move per screen frame.
+    if (d.moved && !d.frame) d.frame = requestAnimationFrame(() => { d.frame = 0; if (drag.current === d) place(d.dx) })
   }
   const onUp = () => {
     const d = drag.current
     drag.current = null
-    setDragging(false)
     if (!d) return
+    cancelAnimationFrame(d.frame)
     if (!d.moved) { setAutoplay(false); setFlipped(f => !f); return }
-    if (dx > SWIPE_PX) sort('know', true)
-    else if (dx < -SWIPE_PX) sort('learning', true)
-    else setDx(0)
+    if (d.dx > SWIPE_PX) sort('know', true)
+    else if (d.dx < -SWIPE_PX) sort('learning', true)
+    else place(0, 'settle')
+  }
+  const onCancel = () => {
+    const d = drag.current
+    drag.current = null
+    if (d) { cancelAnimationFrame(d.frame); place(0, 'settle') }
   }
 
   const toggleStar = () => {
@@ -258,7 +277,6 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
 
   if (!card || !item) return null
   const isStar = hard.has(`${card.unitId}:${item.id}`)
-  const tilt = Math.max(-1, Math.min(1, dx / SWIPE_PX))
 
   const english = (
     <>
@@ -295,40 +313,31 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
       {header}
 
       <div className="fc-scene">
-        <div
-          className={`fc-drag ${flying ? 'flying' : dragging ? '' : 'settle'}`}
-          style={{
-            transform: `translateX(${dx}px) rotate(${dx / 18}deg)`,
-            ['--swipe' as string]: Math.abs(tilt),
-          }}
+        <div ref={cardEl} className="fc-drag"
           role="button" tabIndex={0} aria-label={flipped ? '翻回正面' : '翻面'}
-          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; setDragging(false); setDx(0) }}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
           onKeyDown={e => { if (e.key === 'Enter') setFlipped(f => !f) }}
         >
           <div key={`${deck.round}-${id}`} className={`fc-inner ${flipped ? 'flipped' : ''}`}>
             {face('front', enFront ? english : chinese)}
             {face('back', enFront ? chinese : english)}
           </div>
-          {dx !== 0 && (
-            <div className={`fc-verdict ${dx > 0 ? 'know' : 'learning'}`} style={{ opacity: Math.abs(tilt) }}>
-              {dx > 0 ? '知道了' : '還在學習'}
-            </div>
-          )}
+          <div className="fc-verdict know" aria-hidden="true">知道了</div>
+          <div className="fc-verdict learning" aria-hidden="true">還在學習</div>
         </div>
       </div>
 
       <div className="fc-controls">
         <button className="icon-btn" aria-label="復原上一張" disabled={!canUndo(deck)} onClick={back}>
-          <span className="undo-glyph">↶</span>
+          <Icon name="undo" />
         </button>
         <button className="btn fc-sort learning" onClick={() => sort('learning')}>✕ 還在學習</button>
         <button className="btn fc-sort know" onClick={() => sort('know')}>✓ 知道了</button>
-        <button className={autoplay ? 'icon-btn on' : 'icon-btn'} aria-label={autoplay ? '停止自動播放' : '自動播放'}
-          aria-pressed={autoplay} onClick={() => { setAutoplay(a => !a); setHint(autoplay ? '自動播放：關' : '自動播放：開') }}>
+        <button className={autoplay ? 'icon-btn playing' : 'icon-btn'} aria-label={autoplay ? '停止自動播放' : '自動播放'}
+          aria-pressed={autoplay} onClick={() => setAutoplay(a => !a)}>
           <Icon name={autoplay ? 'pause' : 'play'} />
         </button>
       </div>
-      <div className="muted small center fc-hint">{hint}</div>
     </div>
   )
 }

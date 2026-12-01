@@ -27,7 +27,7 @@ async function swipe(page: Page, dir: 'right' | 'left') {
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + (dir === 'right' ? 160 : -160), y, { steps: 8 })
-  await expect(page.locator(`.fc-verdict.${dir === 'right' ? 'know' : 'learning'}`)).toBeVisible()
+  await expect(page.locator('.fc-drag')).toHaveAttribute('data-dir', dir === 'right' ? 'know' : 'learning')
   await page.mouse.up()
 }
 
@@ -122,4 +122,35 @@ test('官方重點 review uses the same flashcards', async ({ page }) => {
   await page.getByRole('button', { name: '✓ 知道了' }).click()
   await page.getByRole('button', { name: '✓ 知道了' }).click()
   await expect(page.getByText('全部 2 張都知道了！')).toBeVisible()
+})
+
+test('reads just the term aloud: on each new card, and from 🔊', async ({ page }) => {
+  // Record what would be spoken instead of using the machine's voices.
+  await page.addInitScript(() => {
+    const said: { text: string; volume: number }[] = []
+    ;(window as unknown as { said: typeof said }).said = said
+    window.speechSynthesis.speak = u => { said.push({ text: u.text, volume: u.volume }) }
+  })
+  const spoken = () => page.evaluate(() =>
+    (window as unknown as { said: { text: string; volume: number }[] }).said.filter(s => s.volume !== 0).map(s => s.text))
+
+  await importLesson(page)
+  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  // The first tap unlocks speech with a silent utterance (needed on iPhone).
+  expect(await page.evaluate(() => (window as unknown as { said: { volume: number }[] }).said.some(s => s.volume === 0))).toBe(true)
+
+  await expect.poll(spoken).toEqual(['seed'])
+  await page.getByRole('button', { name: '聽發音' }).first().click()
+  await expect.poll(spoken).toEqual(['seed', 'seed'])
+
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+  // "take care of sb/sth" is read as words, not slashes.
+  await expect.poll(spoken).toEqual(['seed', 'seed', 'harvest', 'take care of something'])
+
+  // Grammar has no speakable name: no auto-read, and its button reads the example instead.
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+  await expect(front(page)).toContainText('will + V')
+  await page.getByRole('button', { name: '聽例句' }).first().click()
+  await expect.poll(spoken).toEqual(['seed', 'seed', 'harvest', 'take care of something', 'The seed will grow.'])
 })
