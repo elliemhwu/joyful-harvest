@@ -7,6 +7,7 @@ import { goalText } from '../lib/progress'
 import { importFile, removeUnit } from '../lib/sync'
 import { THEMES } from '../lib/themes'
 import { Icon, TopBar } from '../ui'
+import VoicePicker from './VoicePicker'
 
 export default function Settings() {
   const { settings, saveSettings, go, refreshRewards } = useApp()
@@ -48,6 +49,11 @@ export default function Settings() {
         <input type="range" min={1} max={6} step={1} value={settings.level}
           onChange={e => saveSettings({ level: Number(e.target.value) })} />
         <div className="muted small">閱讀時，只標出比這個程度難的單字。文法和課本重點一定會標。</div>
+      </div>
+
+      <div className="card stack tight">
+        <span className="tile-title">朗讀聲音</span>
+        <VoicePicker />
       </div>
 
       <div className="card stack tight">

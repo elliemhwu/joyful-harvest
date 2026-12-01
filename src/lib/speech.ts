@@ -12,16 +12,63 @@
 //   as "playback" (like a music app), which ignores the switch for web audio; it may
 //   or may not cover speech, so it is set where available and otherwise harmless.
 
+import { getKv, setKv } from './db'
+
 const supported = typeof window !== 'undefined' && 'speechSynthesis' in window
+const VOICE_KEY = 'voice'
 
 let voice: SpeechSynthesisVoice | undefined
 let current: { u: SpeechSynthesisUtterance; onStop?: () => void } | null = null
 let unlocked = false
+/** The voice picked in 設定 (its voiceURI), or null for automatic. */
+let chosen: string | null = null
+const listeners = new Set<() => void>()
 
+// Apple ships joke and character voices alongside the real ones. The joke voices are
+// left out entirely (they sound odd and may ignore the speed); character voices go last.
+const NOVELTY = new Set(['Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos', 'Fred', 'Good News',
+  'Jester', 'Junior', 'Kathy', 'Organ', 'Ralph', 'Superstar', 'Trinoids', 'Whisper', 'Wobble', 'Zarvox'])
+const CHARACTER = ['Eddy', 'Flo', 'Grandma', 'Grandpa', 'Reed', 'Rocko', 'Sandy', 'Shelley']
+const baseName = (v: SpeechSynthesisVoice) => v.name.replace(/\s*\(.*\)$/, '').trim()
+
+/** Lower is better: Samantha, the system default, other natural voices; US before other accents. */
+export function voiceRank(v: Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'default'>) {
+  const name = baseName(v as SpeechSynthesisVoice)
+  const us = /^en[-_]US/i.test(v.lang) ? 0 : 1
+  if (CHARACTER.includes(name)) return 30 + us
+  if (name === 'Samantha') return us
+  if (v.default) return 2 + us
+  return 10 + us
+}
+
+/** Natural English voices installed on this device, best first. */
+export function englishVoices(): SpeechSynthesisVoice[] {
+  if (!supported) return []
+  return speechSynthesis.getVoices()
+    .filter(v => /^en[-_]/i.test(v.lang) && !NOVELTY.has(baseName(v)))
+    .sort((a, b) => voiceRank(a) - voiceRank(b) || a.name.localeCompare(b.name))
+}
+
+// Some voices ignore the speed setting, so the student can pick another in 設定.
 function pickVoice() {
-  const english = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang))
-  const us = english.filter(v => /^en[-_]US/i.test(v.lang))
-  voice = us.find(v => v.localService) ?? us[0] ?? english.find(v => v.localService) ?? english[0]
+  const english = englishVoices()
+  voice = english.find(v => v.voiceURI === chosen) ?? english[0]
+  listeners.forEach(f => f())
+}
+
+export const currentVoice = () => voice
+export const voiceChoice = () => chosen
+
+export async function setVoiceChoice(uri: string | null) {
+  chosen = uri
+  pickVoice()
+  await setKv(VOICE_KEY, uri)
+}
+
+/** Runs when the voice list or the chosen voice changes; returns an unsubscribe. */
+export function onVoicesChange(f: () => void) {
+  listeners.add(f)
+  return () => { listeners.delete(f) }
 }
 
 function playbackSession() {
@@ -42,6 +89,7 @@ function unlock() {
 if (supported) {
   playbackSession()
   pickVoice()
+  void getKv<string | null>(VOICE_KEY, null).then(uri => { chosen = uri; pickVoice() })
   speechSynthesis.addEventListener?.('voiceschanged', pickVoice)
   // Capture phase, so this runs inside the very tap that, say, opens the cards.
   for (const type of ['touchend', 'click', 'keydown'] as const) {
