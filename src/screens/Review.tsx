@@ -4,7 +4,7 @@ import { db } from '../lib/db'
 import { itemMap } from '../lib/content'
 import { dueCards } from '../lib/srs'
 import { Icon, TopBar } from '../ui'
-import CardDeck, { type DeckCard } from './CardDeck'
+import Flashcards, { type DeckCard } from './Flashcards'
 
 /** Daily watering: every card that spaced repetition says is due, across units. */
 export default function Review() {
@@ -35,7 +35,7 @@ export default function Review() {
           <button className="btn primary" onClick={() => go({ name: 'home' })}>回首頁</button>
         </div>
       ) : (
-        <CardDeck cards={cards} onDone={() => { setDone(true); refreshRewards() }} />
+        <Flashcards cards={cards} onDone={() => { setDone(true); refreshRewards() }} />
       )}
     </div>
   )

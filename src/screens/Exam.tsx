@@ -7,7 +7,7 @@ import { speak } from '../lib/speech'
 import { hardItems } from '../lib/srs'
 import { CATEGORIES, type StudyItem, type UnitCategory } from '../lib/types'
 import { CategoryIcon, Icon, TopBar } from '../ui'
-import CardDeck, { type DeckCard } from './CardDeck'
+import Flashcards, { type DeckCard } from './Flashcards'
 
 /** Before the exam: the textbook's official words, phrases, and grammar, for one unit or several at once. */
 export default function Exam({ unitId }: { unitId?: string }) {
@@ -130,7 +130,7 @@ export function HardReview({ unitId }: { unitId: string }) {
       doneText={data.items.length ? `還有 ${data.items.length} 張有點難，下次再來。` : '有點難的卡片都記住了！'}
       empty={<>
         <div className="h2">沒有有點難的卡片</div>
-        <div className="muted small">翻卡時選「有點難」，卡片就會放到這裡集中複習。選「記得」或「太簡單」就會離開。</div>
+        <div className="muted small">背單字卡時按 ☆，或是左滑「還在學習」過的卡片，會放到這裡集中複習。下次一次就右滑「知道了」，就會離開。</div>
       </>} />
   )
 }
@@ -146,7 +146,7 @@ function UnitDeck({ cards, title, doneText, empty, onBack }: {
     <div className="stack">
       <TopBar onBack={onBack} title={title} />
       {drill && !finished ? (
-        <CardDeck cards={drill} onDone={() => { setFinished(true); refreshRewards() }} />
+        <Flashcards cards={drill} onDone={() => { setFinished(true); refreshRewards() }} />
       ) : cards.length === 0 && !finished ? (
         <div className="card center"><Icon name="sprout" size={32} />{empty}</div>
       ) : (

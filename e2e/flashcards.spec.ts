@@ -1,0 +1,125 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+
+const FIXTURE = fileURLToPath(new URL('./fixtures/lesson.json', import.meta.url))
+
+// Card order in the fixture: seed, harvest, take care of sb/sth, will + V.
+async function importLesson(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: '前往設定' }).click()
+  await page.locator('input[type=file]').setInputFiles(FIXTURE)
+  await page.getByRole('button', { name: '返回' }).click()
+  await expect(page.getByText('Test Garden 測試花園')).toBeVisible()
+}
+
+const front = (page: Page) => page.locator('.fc-face.front .fc-body')
+const count = (page: Page) => page.locator('.fc-count')
+async function expectPiles(page: Page, learning: number, know: number) {
+  await expect(page.locator('.fc-piles .pile.learning')).toHaveText(String(learning))
+  await expect(page.locator('.fc-piles .pile.know')).toHaveText(String(know))
+}
+
+/** Drags the card like a finger swipe. */
+async function swipe(page: Page, dir: 'right' | 'left') {
+  const box = (await page.locator('.fc-drag').boundingBox())!
+  const y = box.y + box.height / 2
+  const x = box.x + box.width / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + (dir === 'right' ? 160 : -160), y, { steps: 8 })
+  await expect(page.locator(`.fc-verdict.${dir === 'right' ? 'know' : 'learning'}`)).toBeVisible()
+  await page.mouse.up()
+}
+
+test('daily seed: flip, swipe, undo, repeat 還在學習 until known, then read and earn the reward', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+
+  // English on the front; a tap flips to the meaning.
+  await expect(count(page)).toHaveText('1 / 4')
+  await expect(front(page)).toContainText('seed')
+  await page.locator('.fc-drag').click()
+  await expect(page.locator('.fc-inner')).toHaveClass(/flipped/)
+  await expect(page.locator('.fc-face.back')).toContainText('種子')
+
+  // Swipe right = 知道了, left = 還在學習.
+  await swipe(page, 'right')
+  await expect(count(page)).toHaveText('2 / 4')
+  await expect(page.locator('.fc-inner')).not.toHaveClass(/flipped/)
+  await swipe(page, 'left')
+  await expectPiles(page, 1, 1)
+
+  // Undo brings harvest back and takes it off the orange pile.
+  await page.getByRole('button', { name: '復原上一張' }).click()
+  await expect(front(page)).toContainText('harvest')
+  await expectPiles(page, 0, 1)
+
+  // Buttons do the same as swiping.
+  await page.getByRole('button', { name: '✕ 還在學習' }).click()
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+
+  await expect(page.getByText('這一輪完成了')).toBeVisible()
+  await page.getByRole('button', { name: '繼續複習 1 張' }).click()
+  await expect(count(page)).toHaveText('1 / 1')
+  await expect(front(page)).toContainText('harvest')
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+
+  await expect(page.getByText('全部 4 張都知道了！')).toBeVisible()
+  await page.getByRole('button', { name: '開始閱讀' }).click()
+  await page.getByRole('button', { name: /我讀完了/ }).click()
+  await expect(page.getByText('今天的種子撒好了！')).toBeVisible()
+  await expect(page.getByText('First textbook unit treat')).toBeVisible()
+  await expect(page.getByText('First magazine treat')).toHaveCount(0)
+
+  await page.getByRole('button', { name: '看我的獎勵' }).click()
+  await page.getByRole('button', { name: '返回' }).click()
+  // harvest was missed once, so it is on the unit's 有點難 pile.
+  await expect(page.getByRole('button', { name: /有點難 1/ })).toBeVisible()
+})
+
+test('☆ puts a card on 有點難, and 有點難 review uses the same flashcards', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  const star = page.getByRole('button', { name: '有點難（加星號）' }).first()
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', { name: '返回' }).click()
+  await page.getByRole('button', { name: /有點難 1/ }).click()
+  await page.getByRole('button', { name: /開始複習（1 張）/ }).click()
+  await expect(count(page)).toHaveText('1 / 1')
+  await expect(front(page)).toContainText('seed')
+  await expect(page.getByRole('button', { name: '有點難（加星號）' }).first()).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('settings: 中文 on the front', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: '單字卡設定' }).click()
+  await page.getByRole('radio', { name: '中文' }).click()
+  await expect(front(page)).toContainText('種子')
+  await page.locator('.fc-drag').click()
+  await expect(page.locator('.fc-face.back')).toContainText('seed')
+})
+
+test('auto-play flips each card and moves on without sorting it', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: '自動播放' }).click()
+  await expect(page.locator('.fc-inner')).toHaveClass(/flipped/, { timeout: 4000 })
+  await expect(count(page)).toHaveText('2 / 4', { timeout: 4000 })
+  await expectPiles(page, 0, 0)
+  await page.getByRole('button', { name: '停止自動播放' }).click()
+  await expect(page.getByRole('button', { name: '自動播放' })).toBeVisible()
+})
+
+test('官方重點 review uses the same flashcards', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: /官方重點 2/ }).click()
+  await page.getByRole('button', { name: /開始複習（2 張）/ }).click()
+  await expect(count(page)).toHaveText('1 / 2')
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+  await page.getByRole('button', { name: '✓ 知道了' }).click()
+  await expect(page.getByText('全部 2 張都知道了！')).toBeVisible()
+})

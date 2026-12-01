@@ -6,7 +6,7 @@ import { itemMap, paragraphName, pickQuiz } from '../lib/content'
 import type { StudyItem } from '../lib/types'
 import { Icon, TopBar } from '../ui'
 import Check from './Check'
-import Learn from './Learn'
+import Flashcards from './Flashcards'
 import ReadView from './ReadView'
 
 type Step = 'learn' | 'read' | 'check' | 'done'
@@ -62,7 +62,7 @@ export default function Session({ unitId, paragraphId }: { unitId: string; parag
       )}
 
       {step === 'learn' && (cards.length
-        ? <Learn cards={cards} pool={[...unit.items, ...unit.grammar]} onDone={() => setStep('read')} />
+        ? <Flashcards cards={cards} doneLabel="開始閱讀" onDone={() => setStep('read')} />
         : <button className="btn primary" onClick={() => setStep('read')}>開始閱讀</button>)}
       {step === 'read' && <ReadView unit={unit} paragraph={paragraph} onDone={afterRead} />}
       {step === 'check' && <Check questions={quiz} onDone={finish} />}

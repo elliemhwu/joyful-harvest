@@ -8,12 +8,13 @@ Spaced-repetition review (澆水複習) and exam review (單字總複習: tick s
 official words at once, grouped 課文 / 課外閱讀) on the side. On the home screen 課文 units come
 first, then 課外閱讀; the tutor sets each unit's type.
 
-撒種 works like Quizlet's Learn: each card is shown once, then asked as multiple choice
-(English → 中文), then typed (中文 → English; grammar skips typing). Questions come in rounds
-of 7 with a summary in between, and a miss comes back next round. Typed answers ignore case,
-punctuation and `sb/sth`, accept any `a / b` alternative, and forgive one typo in longer words.
-A card learned with no misses is scheduled as Good; otherwise Hard, which also puts it on the
-unit's 有點難 pile. Review (澆水複習, 單字總複習) still uses flip cards.
+Every card review (撒種, 澆水複習, 官方重點, 單字總複習, 有點難) uses one flashcard mode modelled
+on Quizlet's flashcards: the English term on the front (read aloud, just the term), tap to flip,
+swipe right 知道了 / left 還在學習 (or use the buttons, or ← →), ↶ to undo, ▶ to auto-play, and ☆
+to put a card on the unit's 有點難 pile. Cards still being learned come back round after round
+until all are known. Settings: 中文 on the front, auto-read, shuffle. Spaced repetition runs
+behind the scenes: known first time → Good, known after a miss → Hard (also onto 有點難),
+still learning → Again.
 
 ## Run
 
@@ -22,7 +23,7 @@ npm install
 npm run dev        # development
 npm run build      # production build in dist/
 npm run preview    # serve dist/ (service worker + offline)
-npm test           # unit tests (Vitest): learn flow, answer checking, reward goals, sorting
+npm test           # unit tests (Vitest): flashcard rounds and scheduling, reward goals, sorting
 npm run e2e        # end-to-end (Playwright, phone-sized Chromium) against the dev server
 ```
 
@@ -119,9 +120,9 @@ Streaks forgive one missed day per week, and rewards are for effort, never score
 ## Structure
 
 ```
-src/lib/      types, db (IndexedDB via Dexie), srs (FSRS), learn (Quizlet-style rounds), goals + progress
+src/lib/      types, db (IndexedDB via Dexie), srs (FSRS), flashcards (rounds, undo, grades), goals + progress
               (rewards), streak, sync, themes, speech; *.test.ts beside the code
-src/screens/  Home, Session (learn → read → check), Learn, CardDeck, ReadView, Check, Review, Exam, Rewards, Settings
+src/screens/  Home, Session (cards → read → check), Flashcards, ReadView, Check, Review, Exam, Rewards, Settings
 e2e/          Playwright specs and fixtures
 ```
 
