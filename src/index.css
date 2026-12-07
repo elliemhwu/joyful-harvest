@@ -37,6 +37,11 @@ button:disabled { cursor: default; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); border-radius: 14px; padding: 12px 16px; font-weight: 600; }
 .btn.primary { background: var(--accent); color: var(--onAccent); border-color: var(--accent); }
 .btn.ghost { background: transparent; }
+.btn.danger { color: var(--wrong); }
+.btn:disabled { opacity: .5; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--word); color: var(--muted); font-size: 12px; font-weight: 600; }
+.pick-row { justify-content: flex-start; cursor: pointer; }
+.unit-pick { padding: 4px 0; }
 .small-btn { padding: 8px 12px; font-size: 13px; }
 .icon-btn { background: transparent; border: none; padding: 6px; display: inline-flex; color: var(--muted); border-radius: 10px; }
 

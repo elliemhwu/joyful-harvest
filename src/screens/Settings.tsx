@@ -4,7 +4,7 @@ import { useApp } from '../App'
 import { db, getRewardsConfig } from '../lib/db'
 import { LEVELS, sortUnits } from '../lib/content'
 import { goalText } from '../lib/progress'
-import { importFile, removeUnit } from '../lib/sync'
+import { importFile, removeUnits, setArchived } from '../lib/sync'
 import { THEMES } from '../lib/themes'
 import { Icon, TopBar } from '../ui'
 import VoicePicker from './VoicePicker'
@@ -14,6 +14,32 @@ export default function Settings() {
   const [status, setStatus] = useState('')
   const [name, setName] = useState(settings.name)
   const units = useLiveQuery(() => db.units.toArray().then(sortUnits))
+  const [editing, setEditing] = useState(false)
+  const [note, setNote] = useState('')
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const pickedUnits = (units ?? []).filter(u => picked.has(u.id))
+
+  const togglePick = (id: string) => setPicked(prev => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+
+  const archive = async (on: boolean) => {
+    const targets = pickedUnits.filter(u => !u.archivedAt === on)
+    await setArchived(targets.map(u => u.id), on)
+    setNote(`${on ? '已封存' : '已取消封存'}：${targets.map(u => u.data.title).join('、')}`)
+    setPicked(new Set())
+  }
+
+  const remove = async () => {
+    const names = pickedUnits.map(u => u.data.title).join('、')
+    if (!confirm(`刪除 ${pickedUnits.length} 個單元？\n${names}\n\n學習紀錄也會一起刪除，不能復原。只想收起來的話，請用「封存」。`)) return
+    await removeUnits(pickedUnits.map(u => u.id))
+    setNote(`已刪除：${names}`)
+    setPicked(new Set())
+  }
   const unlocks = useLiveQuery(async () => {
     const [config, earned] = await Promise.all([getRewardsConfig(), db.earned.toArray()])
     const have = new Set(earned.map(e => e.rewardId))
@@ -91,17 +117,48 @@ export default function Settings() {
 
       {units && units.length > 0 && (
         <div className="card stack tight">
-          <span className="tile-title">我的單元</span>
-          {units.map(u => (
-            <div key={u.id} className="row gap">
-              <span className="grow">{u.data.title} <span className="muted small">{u.data.titleZh}</span></span>
-              <button className="btn small-btn" onClick={async () => {
-                if (!confirm(`移除「${u.data.title}」？這個單元的學習紀錄也會一起刪除。`)) return
-                await removeUnit(u.id)
-                setStatus(`已移除：${u.data.title}`)
-              }}>移除</button>
-            </div>
-          ))}
+          <div className="row">
+            <span className="tile-title grow">我的單元</span>
+            <button className="btn small-btn" onClick={() => { setEditing(!editing); setPicked(new Set()); setNote('') }}>
+              {editing ? '完成' : '編輯'}
+            </button>
+          </div>
+          {editing && (
+            <label className="row gap small pick-row">
+              <input type="checkbox" checked={picked.size === units.length}
+                onChange={e => setPicked(new Set(e.target.checked ? units.map(u => u.id) : []))} />
+              全選
+            </label>
+          )}
+          {units.map(u => {
+            const title = <>
+              {u.data.title} <span className="muted small">{u.data.titleZh}</span>
+              {u.archivedAt && <span className="tag">已封存</span>}
+            </>
+            return editing ? (
+              <label key={u.id} className="row gap pick-row unit-pick">
+                <input type="checkbox" checked={picked.has(u.id)} onChange={() => togglePick(u.id)} />
+                <span className="grow">{title}</span>
+              </label>
+            ) : (
+              <div key={u.id} className={`row gap ${u.archivedAt ? 'muted' : ''}`}><span className="grow">{title}</span></div>
+            )
+          })}
+          {editing && (
+            <>
+              <div className="row gap">
+                {pickedUnits.some(u => !u.archivedAt) && (
+                  <button className="btn grow" onClick={() => archive(true)}>封存（{pickedUnits.filter(u => !u.archivedAt).length}）</button>
+                )}
+                {pickedUnits.some(u => u.archivedAt) && (
+                  <button className="btn grow" onClick={() => archive(false)}>取消封存（{pickedUnits.filter(u => u.archivedAt).length}）</button>
+                )}
+                <button className="btn grow danger" disabled={picked.size === 0} onClick={remove}>刪除{picked.size ? `（${picked.size}）` : ''}</button>
+              </div>
+              {note && <div className="feedback">{note}</div>}
+              <div className="muted small">封存：從首頁、複習和測驗收起來，學習紀錄和連續天數都保留，隨時可以取消封存。刪除：單元和它的學習紀錄一起移除。</div>
+            </>
+          )}
         </div>
       )}
 

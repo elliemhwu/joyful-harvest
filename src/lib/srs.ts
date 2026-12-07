@@ -1,5 +1,5 @@
 import { createEmptyCard, fsrs, Rating, State, type Grade } from 'ts-fsrs'
-import { db, getKv, logActivity, setKv, type CardRow } from './db'
+import { activeUnits, db, getKv, logActivity, setKv, type CardRow } from './db'
 
 const scheduler = fsrs({ enable_fuzz: true })
 
@@ -16,8 +16,11 @@ export async function rate(itemId: string, unitId: string, grade: Grade) {
   else if (grade === Rating.Good || grade === Rating.Easy) await setHard(unitId, itemId, false)
 }
 
+/** Cards due now, leaving out archived units. */
 export async function dueCards(now = new Date()): Promise<CardRow[]> {
-  return db.cards.where('due').belowOrEqual(now).toArray()
+  const [due, units] = await Promise.all([db.cards.where('due').belowOrEqual(now).toArray(), activeUnits()])
+  const active = new Set(units.map(u => u.id))
+  return due.filter(c => active.has(c.unitId))
 }
 
 /** A word counts as harvested once it survives a week+ between reviews. */

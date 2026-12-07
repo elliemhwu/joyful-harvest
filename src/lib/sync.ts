@@ -5,14 +5,20 @@ import type { RewardsConfig, Unit } from './types'
 // Units and rewards arrive only as files from the tutor for now. Automatic
 // updates come back once there is an online database.
 
-/** Deletes a unit and its progress from this phone. */
-export async function removeUnit(unitId: string) {
+/** Deletes units and their progress from this phone. */
+export async function removeUnits(unitIds: string[]) {
   await db.transaction('rw', [db.units, db.cards, db.paragraphs, db.kv], async () => {
-    await db.units.delete(unitId)
-    await db.cards.where('unitId').equals(unitId).delete()
-    await db.paragraphs.where('unitId').equals(unitId).delete()
-    await db.kv.delete(HARD_PREFIX + unitId)
+    await db.units.bulkDelete(unitIds)
+    await db.cards.where('unitId').anyOf(unitIds).delete()
+    await db.paragraphs.where('unitId').anyOf(unitIds).delete()
+    await db.kv.bulkDelete(unitIds.map(id => HARD_PREFIX + id))
   })
+}
+
+/** Archives units (hidden everywhere but Settings, records kept) or brings them back. */
+export async function setArchived(unitIds: string[], archived: boolean) {
+  const archivedAt = archived ? Date.now() : undefined
+  await db.units.bulkUpdate(unitIds.map(key => ({ key, changes: { archivedAt } })))
 }
 
 const isUnit = (u: unknown): u is Unit =>

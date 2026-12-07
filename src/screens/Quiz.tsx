@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useApp } from '../App'
-import { db } from '../lib/db'
+import { activeUnits } from '../lib/db'
 import { sortUnits, termSpeech } from '../lib/content'
 import {
   isName, kindLabel, mixedQuiz, norm, quizPool, shuffle, spelledRight, vocabQuiz, VOCAB_TYPES,
@@ -22,7 +22,7 @@ interface Answer { q: QuizQuestion; right: boolean; given: string }
 /** 單字抽考 and 綜合測驗: pick a range and how many questions, take the quiz, see the score. */
 export default function Quiz({ mode }: { mode: QuizMode }) {
   const { go } = useApp()
-  const units = useLiveQuery(() => db.units.toArray().then(sortUnits))
+  const units = useLiveQuery(() => activeUnits().then(sortUnits))
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [words, setWords] = useState(true)
   const [phrases, setPhrases] = useState(true)

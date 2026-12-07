@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { useApp } from '../App'
-import { db } from '../lib/db'
+import { activeUnits, db } from '../lib/db'
 import { itemMap, itemTitle, officialItems, sortUnits, termSpeech } from '../lib/content'
 import { speak } from '../lib/speech'
 import { hardItems } from '../lib/srs'
@@ -13,7 +13,7 @@ import UnitPicker from './UnitPicker'
 /** Before the exam: the textbook's official words, phrases, and grammar, for one unit or several at once. */
 export default function Exam({ unitId }: { unitId?: string }) {
   const { go } = useApp()
-  const units = useLiveQuery(() => db.units.toArray().then(sortUnits))
+  const units = useLiveQuery(() => activeUnits().then(sortUnits))
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [cards, setCards] = useState<DeckCard[] | null>(null)
 

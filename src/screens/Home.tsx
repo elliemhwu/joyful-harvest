@@ -1,17 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useApp } from '../App'
-import { db, getRewardsConfig } from '../lib/db'
+import { activeUnits, db, getRewardsConfig } from '../lib/db'
 import { categoryOf, officialItems, paragraphName, QUIZ_SIZE, sortUnits } from '../lib/content'
 import { getStats, goalProgress } from '../lib/progress'
-import { HARD_PREFIX } from '../lib/srs'
+import { dueCards, HARD_PREFIX } from '../lib/srs'
 import { CATEGORIES, type UnitCategory } from '../lib/types'
 import { Bar, CategoryIcon, Icon } from '../ui'
 
 export default function Home() {
   const { settings, go } = useApp()
-  const units = useLiveQuery(() => db.units.toArray().then(sortUnits))
+  const units = useLiveQuery(() => activeUnits().then(sortUnits))
   const done = useLiveQuery(() => db.paragraphs.toArray().then(r => new Set(r.map(p => p.id))))
-  const dueCount = useLiveQuery(() => db.cards.where('due').belowOrEqual(new Date()).count())
+  const archived = useLiveQuery(() => db.units.filter(u => !!u.archivedAt).count())
+  const dueCount = useLiveQuery(() => dueCards().then(c => c.length))
   const stats = useLiveQuery(getStats)
   const hard = useLiveQuery(() => db.kv.where('key').startsWith(HARD_PREFIX).toArray()
     .then(rows => new Map(rows.map(r => [r.key.slice(HARD_PREFIX.length), (r.value as string[]).length]))))
@@ -32,7 +33,7 @@ export default function Home() {
         <h1 className="title">Joyful Harvest</h1>
         <div className="card center">
           <Icon name="sprout" size={32} />
-          <p>還沒有課程。請老師傳單元檔案給你，再到「設定」匯入。</p>
+          <p>{archived ? '單元都封存了。到「設定」取消封存，或匯入老師傳來的新單元。' : '還沒有課程。請老師傳單元檔案給你，再到「設定」匯入。'}</p>
           <button className="btn" onClick={() => go({ name: 'settings' })}>前往設定</button>
         </div>
       </div>

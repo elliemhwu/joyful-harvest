@@ -5,7 +5,8 @@ import type { RewardsConfig, Unit } from './types'
 // Every record is per-student on this device. When accounts arrive, these
 // rows sync up as-is with a studentId attached server-side.
 
-export interface StoredUnit { id: string; version: number; data: Unit; savedAt: number }
+/** archivedAt: put away after the exam — hidden from study, reviews and quizzes, but its records stay. */
+export interface StoredUnit { id: string; version: number; data: Unit; savedAt: number; archivedAt?: number }
 export interface CardRow extends Card { itemId: string; unitId: string }
 export interface ParagraphRow { id: string; unitId: string; completedAt: number; score?: number; taps?: number }
 export interface DayRow { date: string; cards: number; paragraphs: number }
@@ -32,6 +33,11 @@ db.version(1).stores({
   known: 'itemId',
   kv: 'key',
 })
+
+/** Units the student is studying now (not archived). */
+export function activeUnits() {
+  return db.units.filter(u => !u.archivedAt).toArray()
+}
 
 export interface Settings {
   name: string
