@@ -36,6 +36,14 @@ export function validateUnit(unit: Unit): Warning[] {
     }
   })
 
+  for (const i of unit.items) {
+    if (i.example?.trim() && !i.exampleZh?.trim()) out.push({ where: i.id, message: '例句缺少中文翻譯' })
+  }
+  for (const g of unit.grammar) {
+    const n = (g.examples ?? []).filter(e => e.trim()).length
+    if (n && (g.examplesZh ?? []).filter(e => e.trim()).length !== n) out.push({ where: g.id, message: '例句和中文翻譯數量不同' })
+  }
+
   const inCards = new Set(unit.paragraphs.flatMap(p => p.cards))
   for (const i of [...unit.items, ...unit.grammar]) {
     if (!used.has(i.id) && !inCards.has(i.id)) out.push({ where: i.id, message: '沒有出現在任何段落或卡片中' })

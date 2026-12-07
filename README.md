@@ -106,6 +106,9 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
 - `level` (1–6) is compared with the student's level slider; harder words get highlighted.
 - Each sentence's `marks` link text to an item (`ref`). Marks may nest
   (`"felt nervous"` → grammar, `"nervous"` → word). Use `nth` for repeated text.
+- `example` (items) and `examples` (grammar) each have their 中文 in `exampleZh` / `examplesZh` (same order).
+  Cards show it under the example, and the quizzes show it after answering when the item isn't marked in
+  the reading. The tutor editor has a column for it and the import validation flags examples without one.
 - `zh` holds meanings only. Irregular forms go in `forms` (`"stole, stolen"`, `"pl. identities"`) and
   collocations, word parts or tips in `note`; grammar points can have a `note` memory tip.
   The card back shows them on their own small lines.

@@ -146,6 +146,11 @@ describe('building quizzes', () => {
     expect(blanks(phraseBlank(s2)!.parts)).toEqual(['Central', 'to'])
     expect(phraseBlank(s2)!.zh).toBe('故事的核心是希望。')
   })
+  it('falls back to the example, with its 中文 when the tutor gave one', () => {
+    const shy = word('shy', '害羞的', { example: 'The shy boy smiled.', exampleZh: '那個害羞的男孩笑了。' })
+    expect(wordBlank(src(shy))).toMatchObject({ answer: 'shy', zh: '那個害羞的男孩笑了。' })
+    expect(wordBlank(src(word('calm', '平靜的', { example: 'Stay calm.' })))?.zh).toBeUndefined()
+  })
   it("matches a word with 's", () => {
     expect(wordCloze(word('merchant', '商人'), "He found a merchant's letter.")?.answer).toBe("merchant's")
   })

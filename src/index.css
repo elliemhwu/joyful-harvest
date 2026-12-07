@@ -223,3 +223,4 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .option.chosen { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .quiz-zh { color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 4px; }
 .order-answer.card { margin: 0; padding: 14px 14px 14px 34px; display: flex; flex-direction: column; gap: 10px; color: var(--text); line-height: 1.5; }
+.example-zh { display: block; font-style: normal; font-size: 13px; margin-top: 2px; }

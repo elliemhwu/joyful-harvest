@@ -9,7 +9,9 @@ export default function ItemDetails({ item, examples = true, zh = true }: { item
         <span className="pattern">{item.pattern}</span>
         {zh && <span>{item.zh}</span>}
         {item.note && <span className="item-extra"><span className="extra-label">記法</span>{item.note}</span>}
-        {examples && item.examples?.map(ex => <span key={ex} className="example">{ex}</span>)}
+        {examples && item.examples?.map((ex, i) => (
+          <span key={ex} className="example">{ex}{zh && item.examplesZh?.[i] && <span className="example-zh">{item.examplesZh[i]}</span>}</span>
+        ))}
       </>
     )
   }
@@ -19,7 +21,9 @@ export default function ItemDetails({ item, examples = true, zh = true }: { item
       {zh && <span className="zh">{item.zh}</span>}
       {item.forms && <span className="item-extra"><span className="extra-label">變化</span>{item.forms}</span>}
       {item.note && <span className="item-extra"><span className="extra-label">註</span>{item.note}</span>}
-      {examples && item.example && <span className="example">{item.example}</span>}
+      {examples && item.example && (
+        <span className="example">{item.example}{zh && item.exampleZh && <span className="example-zh">{item.exampleZh}</span>}</span>
+      )}
     </>
   )
 }

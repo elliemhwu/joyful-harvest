@@ -228,8 +228,8 @@ export function phraseCloze(item: LexItem, text = item.example): Part[] | null {
   return null
 }
 
-/** Where to blank an item: its sentence in the reading (which has 中文) first, else its example. */
-const linesOf = (s: Src): Line[] => [s.sentence, s.item.example ? { text: s.item.example } : undefined].filter((l): l is Line => !!l)
+/** Where to blank an item: its sentence in the reading first, else its example (with exampleZh if the tutor gave one). */
+const linesOf = (s: Src): Line[] => [s.sentence, s.item.example ? { text: s.item.example, zh: s.item.exampleZh } : undefined].filter((l): l is Line => !!l)
 
 export function wordBlank(s: Src) {
   for (const line of linesOf(s)) { const c = wordCloze(s.item, line.text); if (c) return { ...c, zh: line.zh } }

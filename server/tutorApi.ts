@@ -30,6 +30,7 @@ const Extracted = z.object({
     level: z.number().int(),
     official: z.boolean(),
     example: z.string(),
+    exampleZh: z.string(),
     forms: z.string(),
     note: z.string(),
   })),
@@ -39,6 +40,7 @@ const Extracted = z.object({
     pattern: z.string(),
     zh: z.string(),
     examples: z.array(z.string()),
+    examplesZh: z.array(z.string()),
     official: z.boolean(),
     note: z.string(),
   })),
@@ -73,8 +75,8 @@ Content rules:
 - zh for items: the meaning in this passage first; add a second common meaning only if it helps. Meanings only, with no parentheses: forms and notes have their own fields.
 - forms: irregular forms the student must memorize, e.g. "stole, stolen" (past, past participle) or "pl. identities". Empty string for regular words.
 - note: one short line in Traditional Chinese that helps her remember or use the item: a collocation from the textbook or handbook (e.g. "ask for guidance 尋求指引"), a word part (e.g. "un- 不 + certain 確定"), or a related form (e.g. "publisher 出版商"). Empty string if nothing helps.
-- example: one short, simple sentence that is not from the passage. Use an empty string if there is nothing good.
-- grammar: the patterns the handbook or textbook teaches for this unit, plus at most 2 more the passage clearly needs. name is short (e.g. "used to + V"), pattern is a formula (e.g. "S + used to + 原形動詞"), zh explains it in 1-2 plain sentences, note is a short memory tip (e.g. "ever ＝ 曾經"), examples are 2 short sentences.
+- example: one short, simple sentence that is not from the passage. Use an empty string if there is nothing good. exampleZh is its natural Traditional Chinese translation (empty if example is empty).
+- grammar: the patterns the handbook or textbook teaches for this unit, plus at most 2 more the passage clearly needs. name is short (e.g. "used to + V"), pattern is a formula (e.g. "S + used to + 原形動詞"), zh explains it in 1-2 plain sentences, note is a short memory tip (e.g. "ever ＝ 曾經"), examples are 2 short sentences, and examplesZh their Traditional Chinese translations in the same order.
 - ids: lowercase kebab-case, prefixed w- (word), p- (phrase), g- (grammar), e.g. w-nervous, p-give-up, g-too-to. Each id is unique.
 - marks: for every item or grammar point in a sentence, add a mark whose text is an exact substring of that sentence (the inflected form as it appears, e.g. "pretended") and whose ref is the item id. For grammar, mark the shortest span that shows the pattern (e.g. "too shy to"). Marks may overlap.
 - cards: the ids to memorize before reading that paragraph, in a sensible learning order (grammar points first, then words in reading order). Each item appears in the cards of the first paragraph that uses it.
@@ -197,12 +199,12 @@ function toUnit(x: Extracted, unitId: string, title?: string) {
       titleZh: x.titleZh || undefined,
       items: x.items.map(i => ({
         id: i.id, kind: i.kind, text: i.text, zh: i.zh, level: clampLevel(i.level),
-        ...(i.pos && { pos: i.pos }), ...(i.official && { official: true }), ...(i.example && { example: i.example }),
+        ...(i.pos && { pos: i.pos }), ...(i.official && { official: true }), ...(i.example && { example: i.example }), ...(i.example && i.exampleZh && { exampleZh: i.exampleZh }),
         ...(i.forms && { forms: i.forms }), ...(i.note && { note: i.note }),
       })),
       grammar: x.grammar.map(g => ({
         id: g.id, kind: 'grammar' as const, name: g.name, pattern: g.pattern, zh: g.zh,
-        examples: g.examples, ...(g.official && { official: true }), ...(g.note && { note: g.note }),
+        examples: g.examples, ...(g.examplesZh.some(Boolean) && { examplesZh: g.examplesZh }), ...(g.official && { official: true }), ...(g.note && { note: g.note }),
       })),
       paragraphs: x.paragraphs.map((p, pi) => {
         const pid = `${unitId}-p${pi + 1}`

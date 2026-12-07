@@ -13,6 +13,8 @@ export interface LexItem {
   /** Highlighted by the textbook itself: always shown, part of exam review. */
   official?: boolean
   example?: string
+  /** The example's 中文, shown on the card and in the quiz after answering. */
+  exampleZh?: string
   /** Irregular forms, e.g. "stole, stolen" or "pl. identities". */
   forms?: string
   /** Collocations, word parts, or a tip from the tutor, e.g. "ask for guidance 尋求指引". */
@@ -26,6 +28,8 @@ export interface GrammarPoint {
   pattern: string
   zh: string
   examples?: string[]
+  /** 中文 for each example, in the same order. */
+  examplesZh?: string[]
   official?: boolean
   /** A short memory tip. */
   note?: string

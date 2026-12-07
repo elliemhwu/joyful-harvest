@@ -261,7 +261,7 @@ function ItemsTable({ unit, edit }: { unit: Unit; edit: (fn: (u: Unit) => void) 
 
       <div className="card table-wrap">
         <table className="items">
-          <thead><tr><th>Official</th><th>Word / phrase</th><th>POS</th><th>中文</th><th>Forms</th><th>Note</th><th>Level</th><th>Example</th><th /></tr></thead>
+          <thead><tr><th>Official</th><th>Word / phrase</th><th>POS</th><th>中文</th><th>Forms</th><th>Note</th><th>Level</th><th>Example</th><th>Example 中文</th><th /></tr></thead>
           <tbody>
             {unit.items.map((it, i) => (
               <tr key={it.id}>
@@ -276,6 +276,8 @@ function ItemsTable({ unit, edit }: { unit: Unit; edit: (fn: (u: Unit) => void) 
                   {Object.entries(LEVELS).map(([n, label]) => <option key={n} value={n}>{n} {label}</option>)}
                 </select></td>
                 <td><input className="input" value={it.example ?? ''} onChange={e => edit(u => { u.items[i].example = e.target.value || undefined })} /></td>
+                <td><input className="input" value={it.exampleZh ?? ''} aria-label={`${it.text} example 中文`}
+                  onChange={e => edit(u => { u.items[i].exampleZh = e.target.value || undefined })} /></td>
                 <td><button className="icon-btn" aria-label="Delete" onClick={() => edit(u => { removeItem(u, it.id) })}>✕</button></td>
               </tr>
             ))}
@@ -298,6 +300,8 @@ function ItemsTable({ unit, edit }: { unit: Unit; edit: (fn: (u: Unit) => void) 
           <input className="input" value={g.note ?? ''} placeholder="記法 memory tip" onChange={e => edit(u => { u.grammar[i].note = e.target.value || undefined })} />
           <textarea className="input" rows={2} value={(g.examples ?? []).join('\n')} placeholder="Examples, one per line"
             onChange={e => edit(u => { u.grammar[i].examples = e.target.value.split('\n') })} />
+          <textarea className="input" rows={2} value={(g.examplesZh ?? []).join('\n')} placeholder="例句中文, one per line, same order"
+            onChange={e => edit(u => { u.grammar[i].examplesZh = e.target.value ? e.target.value.split('\n') : undefined })} />
         </div>
       ))}
     </div>
