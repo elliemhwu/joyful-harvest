@@ -11,17 +11,19 @@ import Rewards from './screens/Rewards'
 import SettingsScreen from './screens/Settings'
 import { DailyGrammar, DailyWords } from './screens/Daily'
 import { GrammarReview } from './screens/Grammar'
+import Challenge from './screens/Challenge'
 import MockExam from './screens/MockExam'
 import ReadingPractice from './screens/ReadingPractice'
 
 export type Route =
   | { name: 'home' }
-  | { name: 'session'; unitId: string; paragraphId: string }
+  | { name: 'session'; unitId: string; paragraphId: string; step?: 'read' }
   | { name: 'dailyWords' }
   | { name: 'dailyGrammar' }
   | { name: 'grammarReview' }
   | { name: 'reading' }
   | { name: 'mock' }
+  | { name: 'challenge'; unitId: string }
   | { name: 'exam'; unitId?: string }
   | { name: 'hard'; unitId: string }
   | { name: 'rewards' }
@@ -67,12 +69,13 @@ export default function App() {
     <Ctx.Provider value={{ settings, saveSettings, go, refreshRewards }}>
       <main className="app">
         {route.name === 'home' && <Home />}
-        {route.name === 'session' && <Session unitId={route.unitId} paragraphId={route.paragraphId} />}
+        {route.name === 'session' && <Session unitId={route.unitId} paragraphId={route.paragraphId} start={route.step} />}
         {route.name === 'dailyWords' && <DailyWords />}
         {route.name === 'dailyGrammar' && <DailyGrammar />}
         {route.name === 'grammarReview' && <GrammarReview />}
         {route.name === 'reading' && <ReadingPractice />}
         {route.name === 'mock' && <MockExam />}
+        {route.name === 'challenge' && <Challenge key={route.unitId} unitId={route.unitId} />}
         {route.name === 'exam' && <Exam unitId={route.unitId} />}
         {route.name === 'hard' && <HardReview unitId={route.unitId} />}
         {route.name === 'rewards' && <Rewards />}

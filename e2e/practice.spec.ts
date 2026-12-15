@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/lesson.json', import.meta.url))
@@ -11,12 +14,12 @@ async function importLesson(page: Page) {
   await expect(page.getByText('Test Garden 測試花園')).toBeVisible()
 }
 
-test('home: the six practices, and no 澆水複習 / 單字抽考 / 綜合測驗', async ({ page }) => {
+test('home: the six practices, and no 今天的種子 / 澆水複習 / 單字抽考 / 綜合測驗', async ({ page }) => {
   await importLesson(page)
   for (const name of ['每日單字', '每日文法', '單字總複習', '文法總複習', '閱讀練習', '模擬小考']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   }
-  for (const name of ['澆水複習', '單字抽考', '綜合測驗']) await expect(page.getByText(name)).toHaveCount(0)
+  for (const name of ['今天的種子', '澆水複習', '單字抽考', '綜合測驗']) await expect(page.getByText(name)).toHaveCount(0)
 })
 
 test('每日單字: cards from every unit, then marked done for today', async ({ page }) => {
@@ -86,4 +89,36 @@ test('模擬小考: timed paper shows the clock', async ({ page }) => {
   await page.getByRole('button', { name: /模擬小考/ }).click()
   await page.getByRole('button', { name: /開始考試/ }).click()
   await expect(page.locator('.timer')).toContainText(/19:5\d|20:00/)
+})
+
+test('挑戰 unit: listed with 直接挑戰, questions first, then back to the grammar she missed', async ({ page }) => {
+  const lesson = JSON.parse(readFileSync(FIXTURE, 'utf8'))
+  lesson.units[0].flow = 'challenge'
+  const file = join(tmpdir(), 'challenge-lesson.json')
+  writeFileSync(file, JSON.stringify(lesson))
+  await page.goto('/')
+  await page.getByRole('button', { name: '前往設定' }).click()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await page.getByRole('button', { name: '返回' }).click()
+
+  // Its card offers the challenge.
+  await expect(page.getByText('挑戰', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /直接挑戰/ }).click()
+
+  // 1 grammar drill + 2 reading questions. Leave them blank: all wrong.
+  await expect(page.locator('.paper-q')).toHaveCount(3)
+  page.on('dialog', d => d.accept())
+  await page.getByRole('button', { name: /交卷/ }).click()
+  await expect(page.locator('.quiz-score')).toHaveText('0 / 3')
+
+  await page.getByRole('button', { name: '回頭學文法（1 個）' }).first().click()
+  await expect(page.getByRole('button', { name: '練習 2 題' })).toBeVisible()
+  // Skipping the last point's drills goes straight back to the marked paper.
+  await page.getByRole('button', { name: '跳過練習 →' }).click()
+  await expect(page.locator('.quiz-score')).toHaveText('0 / 3')
+
+  await page.getByRole('button', { name: '回頭讀課文' }).first().click()
+  await expect(page.getByRole('button', { name: /我讀完了/ })).toBeVisible()
+  await page.getByRole('button', { name: '返回' }).click()
+  await expect(page.getByRole('button', { name: /直接挑戰 · 最佳 0\/3/ })).toBeVisible()
 })

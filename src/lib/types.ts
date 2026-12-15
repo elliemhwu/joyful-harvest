@@ -103,6 +103,12 @@ export interface Unit {
    * word in context, the writer's purpose), for 閱讀練習 and the 閱讀測驗 part of 模擬小考.
    */
   reading?: ExamQuestion[]
+  /**
+   * How she meets the unit. 'learn' (default): learn first, then the questions feel easy —
+   * 單字 → 文法 → 閱讀 → 檢測. 'challenge': questions first as a challenge (直接挑戰),
+   * then go back to learn what she missed. Challenge units are listed after the others.
+   */
+  flow?: 'learn' | 'challenge'
 }
 
 export interface PackManifest {

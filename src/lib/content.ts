@@ -68,8 +68,11 @@ export function paragraphName(p: Paragraph, index: number) {
 }
 
 /** 課文 before 課外閱讀, then by unit id. */
+export const isChallenge = (u: Unit) => u.flow === 'challenge'
+
+/** 課文 then 課外閱讀; within each, units to learn before 挑戰 units, then by id. */
 export function sortUnits(units: StoredUnit[]) {
-  const rank = (u: StoredUnit) => Object.keys(CATEGORIES).indexOf(categoryOf(u.data))
+  const rank = (u: StoredUnit) => Object.keys(CATEGORIES).indexOf(categoryOf(u.data)) * 2 + Number(isChallenge(u.data))
   return [...units].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id, undefined, { numeric: true }))
 }
 

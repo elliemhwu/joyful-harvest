@@ -266,3 +266,4 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .paper-q-review { display: flex; flex-direction: column; gap: 6px; }
 .link-row { background: none; border: none; border-bottom: 1px solid var(--border); text-align: left; width: 100%; color: var(--text); }
 .option-box.structure { grid-template-columns: 1fr; }
+.kind-challenge { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); margin-left: 6px; }

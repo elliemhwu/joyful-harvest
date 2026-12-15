@@ -39,7 +39,7 @@ async function openReading(page: Page) {
   await page.getByRole('button', { name: '前往設定' }).click()
   await page.locator('input[type=file]').setInputFiles(FIXTURE)
   await page.getByRole('button', { name: '返回' }).click()
-  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '閱讀', exact: true }).click()
 }
 

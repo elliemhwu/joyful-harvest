@@ -68,7 +68,7 @@ export function Paper({ paper, minutes, onExit, title = '模擬小考', after, o
   title?: string
   /** Buttons shown after handing in (default: 再考一次). */
   after?: ReactNode
-  onHandIn?: (score: number, total: number) => void
+  onHandIn?: (score: number, total: number, answers: Record<number, number>) => void
 }) {
   const [answers, setAnswers] = useState<Answers>({})
   const [handedIn, setHandedIn] = useState(false)
@@ -78,7 +78,7 @@ export function Paper({ paper, minutes, onExit, title = '模擬小考', after, o
     if (handedIn) return
     setHandedIn(true)
     window.scrollTo(0, 0)
-    onHandIn?.(all.filter(({ q }) => answers[q.n] === q.answer).length, all.length)
+    onHandIn?.(all.filter(({ q }) => answers[q.n] === q.answer).length, all.length, answers)
     for (const { q } of all) {
       const right = answers[q.n] === q.answer
       if (q.drill) recordDrill(q.drill.unitId, q.drill.grammarId, q.drill.drillId, right)

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useApp } from '../App'
-import { activeUnits, dailyDone, db, getRewardsConfig } from '../lib/db'
-import { categoryOf, officialItems, paragraphName, QUIZ_SIZE, sortUnits } from '../lib/content'
+import { activeUnits, challengeKey, dailyDone, db, getKv, getRewardsConfig, type ChallengeBest } from '../lib/db'
+import { categoryOf, isChallenge, officialItems, paragraphName, sortUnits } from '../lib/content'
 import { getStats, goalProgress } from '../lib/progress'
 import { dueCards, HARD_PREFIX } from '../lib/srs'
 import { CATEGORIES, type UnitCategory } from '../lib/types'
@@ -14,6 +14,8 @@ export default function Home() {
   const archived = useLiveQuery(() => db.units.filter(u => !!u.archivedAt).count())
   const dueCount = useLiveQuery(() => dueCards().then(c => c.length))
   const stats = useLiveQuery(getStats)
+  const best = useLiveQuery(async () => new Map(await Promise.all((units ?? []).filter(u => isChallenge(u.data))
+    .map(async u => [u.id, await getKv<ChallengeBest | null>(challengeKey(u.id), null)] as const))), [units])
   const daily = useLiveQuery(async () => ({ words: await dailyDone('words'), grammar: await dailyDone('grammar') }))
   const hard = useLiveQuery(() => db.kv.where('key').startsWith(HARD_PREFIX).toArray()
     .then(rows => new Map(rows.map(r => [r.key.slice(HARD_PREFIX.length), (r.value as string[]).length]))))
@@ -41,13 +43,9 @@ export default function Home() {
     )
   }
 
-  // sortUnits already puts 課文 first, so the next seed comes from the textbook while any is left.
   const groups = (Object.keys(CATEGORIES) as UnitCategory[])
     .map(c => ({ category: c, units: units.filter(u => categoryOf(u.data) === c) }))
     .filter(g => g.units.length > 0)
-
-  const next = units.flatMap(u => u.data.paragraphs.map((p, i) => ({ unit: u.data, p, i })))
-    .find(x => !done.has(x.p.id))
 
   return (
     <div className="stack">
@@ -61,23 +59,6 @@ export default function Home() {
           <button className="icon-btn" aria-label="設定" onClick={() => go({ name: 'settings' })}><Icon name="sliders" /></button>
         </div>
       </div>
-
-      {next ? (
-        <div className="card">
-          <div className="muted small">今天的種子 · Today's seed</div>
-          <div className="h2">{next.unit.title} · {paragraphName(next.p, next.i)}</div>
-          <div className="muted small">單字 → 文法 → 閱讀 → {Math.min(QUIZ_SIZE, next.p.questions?.length ?? 0)} 題檢測</div>
-          <button className="btn primary" onClick={() => go({ name: 'session', unitId: next.unit.id, paragraphId: next.p.id })}>
-            開始撒種 Start
-          </button>
-        </div>
-      ) : (
-        <div className="card center">
-          <Icon name="star" size={28} />
-          <div className="h2">所有段落都完成了！</div>
-          <div className="muted small">等老師的新單元，或先做每日練習、準備考試。</div>
-        </div>
-      )}
 
       <div className="grid2">
         <button className="tile" onClick={() => go({ name: 'dailyWords' })}>
@@ -132,9 +113,15 @@ export default function Home() {
                 <span className="unit-head">
                   <CategoryIcon category={g.category} />
                   <span className="tile-title">{u.data.title} {u.data.titleZh}</span>
+                  {isChallenge(u.data) && <span className="kind kind-challenge">挑戰</span>}
                 </span>
                 <span className="muted small nowrap">{u.data.paragraphs.filter(p => done.has(p.id)).length} / {u.data.paragraphs.length}</span>
               </div>
+              {isChallenge(u.data) && (
+                <button className="btn primary small-btn" onClick={() => go({ name: 'challenge', unitId: u.id })}>
+                  <Icon name="star" size={16} /> 直接挑戰{best?.get(u.id) ? ` · 最佳 ${best.get(u.id)!.best}/${best.get(u.id)!.total}` : ''}
+                </button>
+              )}
               <div className="stamps">
                 {u.data.paragraphs.map((p, i) => (
                   <button key={p.id} className={done.has(p.id) ? 'stamp on' : 'stamp'} aria-label={paragraphName(p, i)}

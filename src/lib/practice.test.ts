@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerText, buildPaper, dailyWordPool, drillPool, LENGTHS, pickDaily, PLANS, readingPaper, type Section } from './practice'
+import { answerText, buildPaper, challengePaper, dailyWordPool, drillPool, LENGTHS, pickDaily, PLANS, readingPaper, type Section } from './practice'
 import type { ExamQuestion, GrammarPoint, LexItem, Unit } from './types'
 
 /** A small deterministic random source, so papers are the same every run. */
@@ -111,5 +111,18 @@ describe('閱讀練習', () => {
     expect(s.questions.map(q => q.n)).toEqual([1, 2, 3, 4, 5])
     expect(s.passage!.filter(g => 'br' in g)).toHaveLength(3)
     for (const q of s.questions) expect(answerText(s, q)).toMatch(/^[ABCD]1$/)
+  })
+})
+
+describe('直接挑戰', () => {
+  it('asks one drill per grammar point, then the reading, numbered across both', () => {
+    const paper = challengePaper(units[0].data, seeded(5))
+    expect(paper.map(s => s.kind)).toEqual(['grammar', 'reading'])
+    const [grammar, reading] = paper
+    expect(new Set(grammar.questions.map(q => q.drill!.grammarId)).size).toBe(4)
+    expect([...grammar.questions, ...reading.questions].map(q => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+  })
+  it('leaves out the reading when the unit has no questions for it', () => {
+    expect(challengePaper(units[1].data, seeded(5)).map(s => s.kind)).toEqual(['grammar'])
   })
 })

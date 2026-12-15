@@ -113,6 +113,9 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
   collocations, word parts or tips in `note`; grammar points can have a `note` memory tip.
   The card back shows them on their own small lines.
 - `cards` per paragraph = the card order for that day's 撒種 step.
+- `flow` is `"learn"` (default: learn first — 單字 → 文法 → 閱讀 → 檢測 — so the questions go smoothly) or
+  `"challenge"` (直接挑戰: the unit's grammar drills and reading questions first, as a challenge, then back to
+  learn the grammar she missed and read the text). Challenge units are listed after the others; their home card has a 直接挑戰 button with the best score.
 - `category` is `"textbook"` (課文, default) or `"magazine"` (課外閱讀). A magazine article that runs over several
   days is one unit; each paragraph can carry a `label` with its date (`"10.13"`).
 - `questions` per paragraph is a bank of 10; each session quizzes 3 picked at random.

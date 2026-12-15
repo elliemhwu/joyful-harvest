@@ -102,3 +102,7 @@ export const dailyKey = (kind: DailyKind, date = todayKey()) => `daily:${kind}:$
 
 /** How many rounds of 每日單字 / 每日文法 she has finished today. */
 export const dailyDone = (kind: DailyKind) => getKv<number>(dailyKey(kind), 0)
+
+/** Best score of a unit's 直接挑戰. */
+export interface ChallengeBest { best: number; total: number }
+export const challengeKey = (unitId: string) => `challenge:${unitId}`

@@ -297,6 +297,24 @@ export const answerText = (s: Section, q: PaperQ) => (q.options ?? s.options ?? 
 export const LETTERS = 'ABCDEFGHIJKL'
 
 /** The article and its reading questions as a one-section paper. */
+/**
+ * 直接挑戰 for one unit: a 文法選擇 drill for every grammar point, then the reading questions
+ * on the whole text. Questions are numbered across both sections.
+ */
+export function challengePaper(unit: Unit, rng: Rng = Math.random): Section[] {
+  const grammar: PaperQ[] = shuffle(unit.grammar.filter(g => g.drills?.length), rng).map((g, i) => {
+    const d = shuffle(g.drills!, rng)[0]
+    return { n: i + 1, prompt: d.prompt, options: d.options, answer: d.answer, explain: d.explain, zh: d.zh,
+      drill: { unitId: unit.id, grammarId: g.id, drillId: d.id } }
+  })
+  const [reading] = readingPaper(unit, rng)
+  reading.questions = reading.questions.map(q => ({ ...q, n: q.n + grammar.length }))
+  return [
+    ...(grammar.length ? [{ kind: 'grammar' as const, title: SECTION_TITLES.grammar, questions: grammar }] : []),
+    ...(reading.questions.length ? [reading] : []),
+  ]
+}
+
 export function readingPaper(unit: Unit, rng: Rng = Math.random): Section[] {
   const passage: Seg[] = []
   unit.paragraphs.forEach((p, i) => {

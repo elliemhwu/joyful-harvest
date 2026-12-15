@@ -16,10 +16,10 @@ const STEPS: { id: Step; label: string }[] = [
 ]
 
 /** A paragraph's day: words → grammar (explanation + drills) → read → self-check. Any order except 檢測. */
-export default function Session({ unitId, paragraphId }: { unitId: string; paragraphId: string }) {
+export default function Session({ unitId, paragraphId, start = 'learn' }: { unitId: string; paragraphId: string; start?: Step }) {
   const { go, refreshRewards } = useApp()
   const stored = useLiveQuery(() => db.units.get(unitId), [unitId])
-  const [step, setStep] = useState<Step>('learn')
+  const [step, setStep] = useState<Step>(start)
   const [taps, setTaps] = useState(0)
   const [score, setScore] = useState<number | null>(null)
 
@@ -81,7 +81,7 @@ export default function Session({ unitId, paragraphId }: { unitId: string; parag
       {step === 'done' && (
         <div className="card center done">
           <span className="big-stamp"><Icon name="leaf" size={40} /></span>
-          <div className="h2">今天的種子撒好了！</div>
+          <div className="h2">這一段的種子撒好了！</div>
           <div className="muted">
             {cards.length} 個單字{points.length > 0 && ` · ${points.length} 個文法`}
             {score !== null && ` · 答對 ${score} / ${quiz.length}`}

@@ -33,7 +33,7 @@ async function swipe(page: Page, dir: 'right' | 'left') {
 
 test('daily seed: flip, swipe, undo, repeat 還在學習 until known, then read and earn the reward', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
 
   // English on the front; a tap flips to the meaning. Grammar has its own step, so 3 cards.
   await expect(count(page)).toHaveText('1 / 3')
@@ -78,7 +78,7 @@ test('daily seed: flip, swipe, undo, repeat 還在學習 until known, then read 
   await page.getByRole('button', { name: /看結果|完成|下一題/ }).first().click()
   await page.getByRole('button', { name: '開始閱讀' }).click()
   await page.getByRole('button', { name: /我讀完了/ }).click()
-  await expect(page.getByText('今天的種子撒好了！')).toBeVisible()
+  await expect(page.getByText('這一段的種子撒好了！')).toBeVisible()
   await expect(page.getByText('First textbook unit treat')).toBeVisible()
   await expect(page.getByText('First magazine treat')).toHaveCount(0)
 
@@ -90,7 +90,7 @@ test('daily seed: flip, swipe, undo, repeat 還在學習 until known, then read 
 
 test('☆ puts a card on 有點難, and 有點難 review uses the same flashcards', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
   const star = page.getByRole('button', { name: '有點難（加星號）' }).first()
   await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
@@ -105,7 +105,7 @@ test('☆ puts a card on 有點難, and 有點難 review uses the same flashcard
 
 test('settings: 中文 on the front', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '單字卡設定' }).click()
   await page.getByRole('radio', { name: '中文' }).click()
   await expect(front(page)).toContainText('種子')
@@ -115,7 +115,7 @@ test('settings: 中文 on the front', async ({ page }) => {
 
 test('auto-play flips each card and moves on without sorting it', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '自動播放' }).click()
   await expect(page.locator('.fc-inner')).toHaveClass(/flipped/, { timeout: 4000 })
   await expect(count(page)).toHaveText('2 / 3', { timeout: 4000 })
@@ -145,7 +145,7 @@ test('reads just the term aloud: on each new card, and from 🔊', async ({ page
     (window as unknown as { said: { text: string; volume: number }[] }).said.filter(s => s.volume !== 0).map(s => s.text))
 
   await importLesson(page)
-  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
   // The first tap unlocks speech with a silent utterance (needed on iPhone).
   expect(await page.evaluate(() => (window as unknown as { said: { volume: number }[] }).said.some(s => s.volume === 0))).toBe(true)
 
@@ -161,7 +161,7 @@ test('reads just the term aloud: on each new card, and from 🔊', async ({ page
 
 test('單字 and 文法 can be skipped: any step in any order', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: '開始撒種 Start' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '跳過單字卡 →' }).click()
   await expect(page.getByRole('button', { name: '練習 2 題' })).toBeVisible()
   await page.getByRole('button', { name: '閱讀', exact: true }).click()
@@ -172,5 +172,5 @@ test('單字 and 文法 can be skipped: any step in any order', async ({ page })
   await expect(count(page)).toHaveText('1 / 3')
   await page.getByRole('button', { name: '閱讀', exact: true }).click()
   await page.getByRole('button', { name: /我讀完了/ }).click()
-  await expect(page.getByText('今天的種子撒好了！')).toBeVisible()
+  await expect(page.getByText('這一段的種子撒好了！')).toBeVisible()
 })
