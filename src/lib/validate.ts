@@ -59,3 +59,20 @@ export function validateUnit(unit: Unit): Warning[] {
   }
   return out
 }
+
+/**
+ * Parses a lesson file. Some ways of sending a file to a phone break very long lines by
+ * inserting line breaks (e.g. every 2048 characters), even inside a string, which JSON
+ * rejects. Valid JSON never needs a raw control character, so if the first try fails,
+ * strip them (and a byte-order mark) and try again.
+ */
+export function parseLessonJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch (e) {
+    // oxlint-disable-next-line no-control-regex
+    const cleaned = text.replace(/^\uFEFF/, '').replace(/[\u0000-\u001F]/g, '')
+    if (cleaned === text) throw e
+    return JSON.parse(cleaned)
+  }
+}

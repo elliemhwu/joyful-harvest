@@ -1,3 +1,4 @@
+import { parseLessonJson } from './validate'
 import { db, setKv } from './db'
 import { HARD_PREFIX } from './srs'
 import type { RewardsConfig, Unit } from './types'
@@ -30,7 +31,7 @@ const isRewards = (r: unknown): r is RewardsConfig => !!r && Array.isArray((r as
  * tutor's export of several units ({ units, rewards? }).
  */
 export async function importFile(file: File): Promise<string> {
-  const json = JSON.parse(await file.text())
+  const json = parseLessonJson(await file.text()) as Record<string, unknown>
   const units: unknown[] = Array.isArray(json.units) ? json.units : isUnit(json) ? [json] : []
   const rewards = isRewards(json) ? json : isRewards(json.rewards) ? json.rewards : null
   if (units.length === 0 && !rewards) throw new Error('這不是 Joyful Harvest 的檔案')

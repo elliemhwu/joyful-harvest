@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Unit } from './types'
-import { validateUnit } from './validate'
+import { parseLessonJson, validateUnit } from './validate'
 
 const unit = (patch: Partial<Unit>): Unit => ({ id: 'u', version: 1, title: 'U', items: [], grammar: [], paragraphs: [
   { id: 'p1', cards: ['w-shy', 'g-too'], sentences: [{ id: 's1', text: 'He is shy.', zh: '他很害羞。' }] },
@@ -37,5 +37,20 @@ describe('exam questions', () => {
   it('checks reading questions too, without needing a blank', () => {
     expect(examWarnings(unit({ reading: [{ id: 'r1', prompt: 'What is the best title?', options: ['A', 'B', 'C', 'D'], answer: 2 }] }))).toEqual([])
     expect(examWarnings(unit({ reading: [{ id: 'r1', prompt: 'Why?', options: ['A', 'B'], answer: 1 }] }))).toHaveLength(1)
+  })
+})
+
+describe('reading a lesson file', () => {
+  const file = JSON.stringify({ units: [{ id: 'u', title: 'Stolen things', zh: '偷' }] })
+  it('reads a normal file', () => {
+    expect(parseLessonJson(file)).toEqual(JSON.parse(file))
+  })
+  it('survives line breaks a transfer app put inside strings, and a byte-order mark', () => {
+    const broken = '\uFEFF' + file.slice(0, 30) + '\r\n' + file.slice(30, 40) + '\n' + file.slice(40)
+    expect(() => JSON.parse(broken)).toThrow()
+    expect(parseLessonJson(broken)).toEqual(JSON.parse(file))
+  })
+  it('still fails on a file that is not JSON', () => {
+    expect(() => parseLessonJson('not json')).toThrow()
   })
 })
