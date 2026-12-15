@@ -61,7 +61,7 @@ Runs on your computer only. The API key stays in the local server and never reac
 4. Review the draft: highlights preview, sentences and translations, cards, questions, words and grammar.
    Anything that would look wrong on the phone appears under "things to check". The draft is kept in the browser until you publish or discard it.
 5. **Publish** writes the files below and bumps the version. **Download file** gives you a file to AirDrop or send by LINE.
-6. **Rewards** lets you edit treats and theme unlocks and their goals, then publish.
+6. **Rewards** lets you edit treats and their goals, then publish. Every theme is open in 設定, so no reward unlocks one.
 7. **Delete** on a published unit removes it from `public/packs` on your computer. On a phone,
    the student removes it herself (Settings → 我的單元 → 移除), which also deletes its progress.
 
@@ -133,8 +133,8 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
   "goal": { "type": "streak", "days": 7 }, "note": "Show this at your next lesson" }
 ```
 
-- `kind`: `tutor` (a real-life coupon; you tap 老師確認兌換 on her phone when redeemed)
-  or `theme` (unlocks `themeId`: `ocean`, `peach`, `lofi`).
+- `kind`: `tutor` (a real-life coupon; you tap 老師確認兌換 on her phone when redeemed). Older configs may
+  have `theme` rewards; they no longer unlock anything, because every theme is open.
 - `goal.type`: `streak` (days), `paragraphs` (count),
   `wordsMastered` (count — cards remembered for a week or more), or
   `unitsComplete` (`category` + `count`): "finish the Nth 課文 unit" (`textbook`) or

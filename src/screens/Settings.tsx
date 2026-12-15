@@ -1,9 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useApp } from '../App'
-import { db, getRewardsConfig } from '../lib/db'
+import { db } from '../lib/db'
 import { LEVELS, sortUnits } from '../lib/content'
-import { goalText } from '../lib/progress'
 import { importFile, removeUnits, setArchived } from '../lib/sync'
 import { THEMES } from '../lib/themes'
 import { Icon, TopBar } from '../ui'
@@ -40,12 +39,6 @@ export default function Settings() {
     setNote(`已刪除：${names}`)
     setPicked(new Set())
   }
-  const unlocks = useLiveQuery(async () => {
-    const [config, earned] = await Promise.all([getRewardsConfig(), db.earned.toArray()])
-    const have = new Set(earned.map(e => e.rewardId))
-    return new Map(config.rewards.filter(r => r.kind === 'theme' && r.themeId)
-      .map(r => [r.themeId!, { unlocked: have.has(r.id), goal: goalText(r.goal) }]))
-  })
 
   const onImport = async (file?: File) => {
     if (!file) return
@@ -85,18 +78,16 @@ export default function Settings() {
       <div className="card stack tight">
         <span className="tile-title">主題</span>
         <div className="themes">
+          {/* Every theme is open; she picks whichever she likes. */}
           {THEMES.map(t => {
-            const lock = t.id === 'matcha' ? null : unlocks?.get(t.id)
-            const locked = t.id !== 'matcha' && !lock?.unlocked
             return (
-              <button key={t.id} disabled={locked}
+              <button key={t.id}
                 className={`theme-swatch ${settings.theme === t.id ? 'on' : ''}`}
                 onClick={() => saveSettings({ theme: t.id })}>
                 <span className="swatch" style={{ background: t.tokens.bg, borderColor: t.tokens.border }}>
                   <span style={{ background: t.tokens.accent }} />
                 </span>
                 <span className="tile-title">{t.name}</span>
-                {locked && <span className="muted small"><Icon name="lock" size={12} /> {lock?.goal ?? '尚未開放'}</span>}
               </button>
             )
           })}

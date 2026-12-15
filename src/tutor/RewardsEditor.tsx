@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { goalText, normalizeGoal } from '../lib/progress'
-import { THEMES } from '../lib/themes'
 import { CATEGORIES, type Reward, type RewardGoal, type RewardsConfig, type UnitCategory } from '../lib/types'
 import { Icon } from '../ui'
 import { download, publishRewards } from './api'
@@ -23,7 +22,7 @@ function defaultGoal(type: GoalType): RewardGoal {
   }
 }
 
-/** Your rewards: real-life treats (coupons) and theme unlocks, with the goal for each. */
+/** Your rewards: real-life treats (coupons), with the goal for each. Themes are all open, so none unlock one. */
 export default function RewardsEditor({ config, onPublished }: {
   config: RewardsConfig; onPublished: () => void
 }) {
@@ -68,19 +67,8 @@ export default function RewardsEditor({ config, onPublished }: {
       {rewards.map((r, i) => (
         <div key={r.id} className="card reward-edit">
           <div className="row gap wrap">
-            <select className="input" value={r.kind} aria-label="Type"
-              onChange={e => change(i, e.target.value === 'theme'
-                ? { kind: 'theme', themeId: r.themeId ?? 'ocean', icon: 'palette', note: undefined }
-                : { kind: 'tutor', themeId: undefined })}>
-              <option value="tutor">Real-life treat</option>
-              <option value="theme">Theme unlock</option>
-            </select>
-            {r.kind === 'theme' ? (
-              <select className="input" value={r.themeId} aria-label="Theme"
-                onChange={e => change(i, { themeId: e.target.value, title: `${THEMES.find(t => t.id === e.target.value)?.name} theme` })}>
-                {THEMES.filter(t => t.id !== 'matcha').map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            ) : (
+            {/* Themes are all open, so new rewards are real-life treats; an old theme reward can just be deleted. */}
+            {r.kind === 'tutor' && (
               <div className="icon-pick" role="radiogroup" aria-label="Icon">
                 {ICONS.map(icon => (
                   <button key={icon} role="radio" aria-checked={r.icon === icon} aria-label={icon}
