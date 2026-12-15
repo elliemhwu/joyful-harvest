@@ -2,22 +2,26 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { useApp } from '../App'
 import { activeUnits, db } from '../lib/db'
-import { itemMap, itemTitle, officialItems, sortUnits, termSpeech } from '../lib/content'
+import { categoryOf, itemMap, itemTitle, officialItems, sortUnits, termSpeech } from '../lib/content'
 import { speak } from '../lib/speech'
 import { hardItems } from '../lib/srs'
-import type { StudyItem } from '../lib/types'
+import type { StudyItem, Unit } from '../lib/types'
 import { Icon, TopBar } from '../ui'
 import Flashcards, { type DeckCard } from './Flashcards'
 import UnitPicker from './UnitPicker'
 
+const officialWords = (u: Unit) => officialItems(u).filter(i => i.kind !== 'grammar')
+
 /** Before the exam: the textbook's official words, phrases, and grammar, for one unit or several at once. */
 export default function Exam({ unitId }: { unitId?: string }) {
   const { go } = useApp()
-  const units = useLiveQuery(() => activeUnits().then(sortUnits))
+  const loaded = useLiveQuery(() => activeUnits().then(sortUnits))
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [cards, setCards] = useState<DeckCard[] | null>(null)
 
-  if (!units) return null
+  if (!loaded) return null
+  // 單字總複習 is the textbook's words and phrases; grammar has its own 總複習.
+  const units = unitId ? loaded : loaded.filter(u => categoryOf(u.data) === 'textbook')
 
   if (unitId) {
     const unit = units.find(u => u.id === unitId)?.data
@@ -38,7 +42,7 @@ export default function Exam({ unitId }: { unitId?: string }) {
   const start = () => {
     // The same word can be official in two units; review it once.
     const seen = new Set<string>()
-    const all = units.filter(u => picked.has(u.id)).flatMap(u => officialItems(u.data).map(item => ({ item, unitId: u.id })))
+    const all = units.filter(u => picked.has(u.id)).flatMap(u => officialWords(u.data).map(item => ({ item, unitId: u.id })))
       .filter(c => {
         const key = `${c.item.kind}:${itemTitle(c.item).toLowerCase()}`
         if (seen.has(key)) return false
@@ -47,13 +51,13 @@ export default function Exam({ unitId }: { unitId?: string }) {
       })
     setCards(shuffle(all))
   }
-  const total = units.filter(u => picked.has(u.id)).reduce((n, u) => n + officialItems(u.data).length, 0)
+  const total = units.filter(u => picked.has(u.id)).reduce((n, u) => n + officialWords(u.data).length, 0)
 
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title="單字總複習 Exam review" />
-      <div className="muted small">勾選考試範圍，一次複習裡面所有的官方單字、片語和句型。</div>
-      <UnitPicker units={units} picked={picked} setPicked={setPicked} count={u => `${officialItems(u).length} 項`} />
+      <div className="muted small">勾選課文範圍，一次複習裡面所有的官方單字和片語。文法請用「文法總複習」。</div>
+      <UnitPicker units={units} picked={picked} setPicked={setPicked} count={u => `${officialWords(u).length} 項`} />
       <button className="btn primary" disabled={picked.size === 0} onClick={start}>
         開始總複習（{picked.size} 個單元 · {total} 項）
       </button>

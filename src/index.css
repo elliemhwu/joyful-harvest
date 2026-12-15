@@ -229,3 +229,40 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .quiz-zh { color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 4px; }
 .order-answer.card { margin: 0; padding: 14px 14px 14px 34px; display: flex; flex-direction: column; gap: 10px; color: var(--text); line-height: 1.5; }
 .example-zh { display: block; font-style: normal; font-size: 13px; margin-top: 2px; }
+
+/* Grammar drills, 模擬小考 and 閱讀練習 */
+.blank { color: var(--muted); letter-spacing: 1px; }
+.filled { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.letter { color: var(--muted); font-weight: 600; margin-right: 4px; }
+.explain { background: color-mix(in srgb, var(--grammar) 12%, var(--surface)); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.6; }
+.grammar-card .pattern { font-weight: 600; }
+.timer { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); }
+.timer.low { color: var(--wrong); }
+.score-table { width: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.score-table .row { font-size: 14px; border-bottom: 1px solid var(--border); padding: 4px 0; }
+.score-table .right { color: var(--correct); font-weight: 600; }
+.paper-section { gap: 10px; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; }
+.passage { line-height: 1.85; font-size: 16px; }
+.passage p { margin: 0 0 8px; text-indent: 1.5em; }
+.passage p:last-child { margin-bottom: 0; }
+.gap { display: inline-block; min-width: 3.5em; border-bottom: 1.5px solid var(--text); text-align: center; padding: 0 4px; font-weight: 600; text-indent: 0; }
+.gap sup { color: var(--muted); font-weight: 600; margin-right: 3px; }
+.gap.right { color: var(--correct); border-color: var(--correct); }
+.gap.wrong { color: var(--wrong); border-color: var(--wrong); }
+.option-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 15px; }
+.opt-line { min-width: 0; overflow-wrap: anywhere; }
+.paper-q { background: var(--surface); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1.5px solid transparent; }
+.paper-q.is-right { border-color: color-mix(in srgb, var(--correct) 40%, transparent); }
+.paper-q.is-wrong { border-color: color-mix(in srgb, var(--wrong) 50%, transparent); }
+.paper-q-head { display: flex; gap: 6px; line-height: 1.6; }
+.qnum { font-weight: 700; color: var(--muted); flex: none; }
+.letters { display: flex; flex-wrap: wrap; gap: 6px; }
+.letter-btn { width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-weight: 600; }
+.letter-btn.chosen, .option.chosen { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.letter-btn.right { border-color: var(--correct); color: var(--correct); }
+.letter-btn.wrong { border-color: var(--wrong); color: var(--wrong); }
+.option.compact { padding: 10px 12px; }
+.paper-q-review { display: flex; flex-direction: column; gap: 6px; }
+.link-row { background: none; border: none; border-bottom: 1px solid var(--border); text-align: left; width: 100%; color: var(--text); }
+.option-box.structure { grid-template-columns: 1fr; }

@@ -2,29 +2,29 @@
 
 > 流淚撒種的，必歡呼收割。— 詩篇 126:5
 
-An offline-first English study PWA: one paragraph a day — learn the cards (撒種),
-read the paragraph with tap-to-explain help (閱讀), then self-check (檢測).
-Spaced-repetition review (澆水複習) and exam review (單字總複習: tick several units and review all their
-official words at once, grouped 課文 / 課外閱讀) on the side. On the home screen 課文 units come
+An offline-first English study PWA. Each unit's day is one paragraph in four steps, in any order
+except that 檢測 comes after reading: 單字 (flashcards of the paragraph's words and phrases), 文法 (the
+paragraph's grammar points, each explained and then drilled with school-style four-option questions),
+閱讀 (the paragraph with tap-to-explain help) and 檢測 (a self-check). On the home screen 課文 units come
 first, then 課外閱讀; the tutor sets each unit's type.
 
-Two quizzes draw from the official words and phrases of the units you tick (names and places such as
-France or UNESCO are left out; tick 單字 and/or 片語):
-- 單字抽考: one question type — 拼寫 (看中文拼英文, first and last letters shown; words only, phrases are
-  never spelled), 英選中, 中選英, or 綜合 (a mix of the three) — and 10 / 20 / 30 questions or 全部.
-- 綜合測驗: like a school quiz, 15 / 25 / 35 questions in sections (no plain word questions — those are
-  單字抽考's): 單字變化 (past forms in two boxes, or a plural, plus picking the 中文 meaning; any part
-  wrong makes the question wrong; only where the tutor entered forms), 例句挖空 (pick, of four, the word
-  blanked out of its sentence; the wrong options are other words in the same form, e.g. all past
-  tense), 片語填空 (pick the phrase blanked out of its sentence; the wrong options have as many words as
-  there are blanks) and 段落排序 (put up to five sentences of a paragraph in order). Each item is asked once.
-Blanks use the item's sentence in the reading (marked by the tutor), so its 中文 shows after answering;
-an item that isn't marked anywhere falls back to its example, which has no 中文. After any four-option
-question every option shows its meaning (中文 under English, English under 中文), and 段落排序 shows
-every sentence's 中文. The results page shows the score and every wrong answer, retests just the wrong
-ones, and can add them to 澆水複習. Question building is pure logic in `src/lib/quiz.ts`.
+The home screen has six practices:
+- 每日單字: about 12 cards from every unit, 課文 and 課外閱讀 (official words and words above her level,
+  names left out). Due cards come first, then 有點難, then words not seen yet, then the rest at random.
+- 每日文法: about 12 grammar drills from every unit, at most two per point. Drills missed last time come
+  first, then points she often misses, then drills not tried yet. Each answer shows why, and the 中文.
+- 單字總複習: tick 課文 units and review all their official words and phrases at once.
+- 文法總複習: tick 課文 units and go through their grammar points: explanation, then drills.
+- 閱讀練習: an article with reading questions (課外閱讀 first). Answer them like a test, hand in and see
+  every answer explained, then read the article in the reading view, then review its key words and grammar.
+  The best score is kept.
+- 模擬小考: a paper in the 段考's sections — 字彙題, 文法選擇, 綜合測驗 (passages with 5 blanks each),
+  文意選填 (30 and 40 minutes; one shared word list), 篇章結構 and 閱讀測驗 — sized for 20, 30 or 40
+  minutes, timed (hands itself in when time is up) or not, over any 課文 and 課外閱讀 units. The results
+  show each section's score and every answer with its explanation and 中文; missed words go onto 有點難
+  and grammar answers count towards 每日文法. Paper building is pure logic in `src/lib/practice.ts`.
 
-Every card review (撒種, 澆水複習, 官方重點, 單字總複習, 有點難) uses one flashcard mode modelled
+Every card review (單字, 每日單字, 官方重點, 單字總複習, 有點難) uses one flashcard mode modelled
 on Quizlet's flashcards: the English term on the front (read aloud, just the term), tap to flip,
 swipe right 知道了 / left 還在學習 (or use the buttons, or ← →), ↶ to undo, ▶ to auto-play, and ☆
 to put a card on the unit's 有點難 pile. Cards still being learned come back round after round
@@ -116,6 +116,12 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
 - `category` is `"textbook"` (課文, default) or `"magazine"` (課外閱讀). A magazine article that runs over several
   days is one unit; each paragraph can carry a `label` with its date (`"10.13"`).
 - `questions` per paragraph is a bank of 10; each session quizzes 3 picked at random.
+- `drills` per grammar point: 4–6 exam-style questions `{ id, prompt, options, answer, explain?, zh? }`.
+  The prompt has a `___` blank, there are exactly 4 options and `answer` is the right option's index.
+  They feed the 文法 step, 每日文法, 文法總複習 and 模擬小考's 文法選擇.
+- `reading` per unit: reading-comprehension questions on the whole text, in the same shape without the blank
+  (best title, details, NOT, inference, a word in context, purpose, reference). They feed 閱讀練習 and
+  模擬小考's 閱讀測驗. The import validation flags questions without 4 different options or a valid answer.
 
 ### Rewards
 
@@ -139,9 +145,11 @@ Streaks forgive one missed day per week, and rewards are for effort, never score
 ## Structure
 
 ```
-src/lib/      types, db (IndexedDB via Dexie), srs (FSRS), flashcards (rounds, undo, grades), goals + progress
-              (rewards), streak, sync, themes, speech; *.test.ts beside the code
-src/screens/  Home, Session (cards → read → check), Flashcards, ReadView, Check, Review, Exam, Quiz, Rewards, Settings
+src/lib/      types, db (IndexedDB via Dexie), srs (FSRS), flashcards (rounds, undo, grades), quiz (question
+              building), practice (daily picks, 模擬小考 papers), goals + progress (rewards), streak, sync,
+              themes, speech; *.test.ts beside the code
+src/screens/  Home, Session (單字 → 文法 → 閱讀 → 檢測), Flashcards, Grammar (drills, 文法總複習), Daily
+              (每日單字, 每日文法), ReadingPractice, MockExam, ReadView, Check, Exam, Rewards, Settings
 e2e/          Playwright specs and fixtures
 ```
 

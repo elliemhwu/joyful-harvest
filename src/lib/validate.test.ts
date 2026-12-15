@@ -18,3 +18,24 @@ describe('example translations', () => {
     expect(validateUnit(ok)).toEqual([])
   })
 })
+
+describe('exam questions', () => {
+  // Only the warnings about the questions themselves.
+  const examWarnings = (u: Unit) => validateUnit(u).filter(w => w.where.startsWith('g-') || w.where === '閱讀測驗')
+  const point = (drills: Unit['grammar'][number]['drills']) => unit({ grammar: [{ id: 'g-too', kind: 'grammar', name: 'too … to', pattern: '', zh: '', drills }] })
+  it('accepts a drill with a blank and four different options', () => {
+    expect(examWarnings(point([{ id: 'd1', prompt: 'It is too hot ___ eat.', options: ['to', 'for', 'and', 'that'], answer: 0 }]))).toEqual([])
+  })
+  it('flags drills without a blank, the wrong number of options, repeats or a missing answer', () => {
+    const warnings = examWarnings(point([
+      { id: 'd1', prompt: 'It is too hot to eat.', options: ['to', 'for', 'and', 'that'], answer: 0 },
+      { id: 'd2', prompt: 'Too ___ to go.', options: ['late', 'later', 'latest'], answer: 0 },
+      { id: 'd3', prompt: 'Too ___ to go.', options: ['late', 'late', 'lately', 'later'], answer: 4 },
+    ]))
+    expect(warnings.length).toBeGreaterThanOrEqual(4)
+  })
+  it('checks reading questions too, without needing a blank', () => {
+    expect(examWarnings(unit({ reading: [{ id: 'r1', prompt: 'What is the best title?', options: ['A', 'B', 'C', 'D'], answer: 2 }] }))).toEqual([])
+    expect(examWarnings(unit({ reading: [{ id: 'r1', prompt: 'Why?', options: ['A', 'B'], answer: 1 }] }))).toHaveLength(1)
+  })
+})

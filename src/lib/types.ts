@@ -21,6 +21,22 @@ export interface LexItem {
   note?: string
 }
 
+/**
+ * A school-exam style 4-choice question in English (like the 段考's 文法選擇 or 閱讀測驗).
+ * `explain` (中文) says why the answer is right; it shows after answering.
+ */
+export interface ExamQuestion {
+  id: string
+  /** English. A blank is written as "___". */
+  prompt: string
+  options: string[]
+  /** Index into options (0-based). */
+  answer: number
+  explain?: string
+  /** 中文 of the completed sentence (grammar drills). */
+  zh?: string
+}
+
 export interface GrammarPoint {
   id: string
   kind: 'grammar'
@@ -33,6 +49,8 @@ export interface GrammarPoint {
   official?: boolean
   /** A short memory tip. */
   note?: string
+  /** 4–6 exam-style fill-in questions on this point, for 文法 practice and 模擬小考. */
+  drills?: ExamQuestion[]
 }
 
 export type StudyItem = LexItem | GrammarPoint
@@ -80,6 +98,11 @@ export interface Unit {
   items: LexItem[]
   grammar: GrammarPoint[]
   paragraphs: Paragraph[]
+  /**
+   * Exam-style reading questions on the whole text (main idea, detail, inference, NOT/CANNOT,
+   * word in context, the writer's purpose), for 閱讀練習 and the 閱讀測驗 part of 模擬小考.
+   */
+  reading?: ExamQuestion[]
 }
 
 export interface PackManifest {

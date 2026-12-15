@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  inflections, letterHint, MIXED_KINDS, makeQuestion, mixedQuiz, norm, orderQuestion, parseForms, phraseAlts,
-  phraseBlank, phraseCloze, quizPool, spelledRight, vocabQuiz, wordBlank, wordCloze, type Src,
+  inflections, letterHint, makeQuestion, norm, parseForms, phraseAlts,
+  phraseBlank, phraseCloze, quizPool, spelledRight, wordBlank, wordCloze, type Src,
 } from './quiz'
 import type { LexItem, Unit } from './types'
 
@@ -83,7 +83,6 @@ const unit: Unit = {
   paragraphs: [{ id: 'p1', cards: [], sentences: ['One.', 'Two.', 'Three.', 'Four.'].map((text, i) => ({ id: `s${i}`, text, zh: '' })) }],
 }
 const pool = quizPool([{ id: 'u1', data: unit }], { words: true, phrases: true })
-const lines = (n: number) => Array.from({ length: n }, (_, i) => ({ text: `${i + 1}.`, zh: `第${i + 1}句` }))
 
 describe('building quizzes', () => {
   it('uses official words and phrases once each, leaving out names', () => {
@@ -127,12 +126,6 @@ describe('building quizzes', () => {
     expect(q.meaning.options[q.meaning.answer]).toBe('偷')
     expect(q.meaning.glosses[q.meaning.answer]).toBe('steal')
   })
-  it('phrases are never spelled', () => {
-    expect(makeQuestion('spell', src(phrases[0]), pool, rng)).toBeNull()
-    expect(vocabQuiz(pool, pool, 'spell', 100, rng).every(q => q.kind === 'spell' && q.src.item.kind === 'word')).toBe(true)
-    const mixed = Array.from({ length: 10 }, () => vocabQuiz(pool, pool, 'mix', 12)).flat()
-    expect(mixed.some(q => q.kind === 'spell' && q.src.item.kind === 'phrase')).toBe(false)
-  })
   it('blanks the reading sentence (with its 中文) before the example', () => {
     const seed = word('seed', '種子', { id: 'w-seed', example: 'A seed grows.' })
     const be = phrase('be central to…', '是…的核心', 'Trust is central to teamwork.', { id: 'p-central' })
@@ -154,38 +147,6 @@ describe('building quizzes', () => {
   it("matches a word with 's", () => {
     expect(wordCloze(word('merchant', '商人'), "He found a merchant's letter.")?.answer).toBe("merchant's")
   })
-  it('單字抽考 asks up to n questions of the chosen type', () => {
-    expect(vocabQuiz(pool, pool, 'spell', 5, rng).map(q => q.kind)).toEqual(Array(5).fill('spell'))
-    expect(vocabQuiz(pool, pool, 'enzh', 100, rng)).toHaveLength(pool.length)
-    const mixed = Array.from({ length: 10 }, () => vocabQuiz(pool, pool, 'mix', 12)).flat()
-    expect(new Set(mixed.map(q => q.kind))).toEqual(new Set(['spell', 'enzh', 'zhen']))
-  })
-  it('段落排序 never starts in order', () => {
-    for (let i = 0; i < 20; i++) {
-      const q = orderQuestion({ id: 'p1', unitId: 'u1', title: 'Garden', sentences: lines(6) }, rng)!
-      expect(q.kind === 'order' && q.sentences).toHaveLength(5)
-      expect(q.kind === 'order' && q.shuffled.every((v, j) => v === j)).toBe(false)
-    }
-  })
-  it('綜合測驗 fills n questions, sections in order, no item twice', () => {
-    // Letters only, so they read as words: wordab, wordac, …
-    const tag = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))
-    const many = Array.from({ length: 60 }, (_, i) => src(word(`word${tag(i)}`, `字${i}`, { example: `The word${tag(i)} is here.`, pos: 'v.', forms: i < 10 ? `w${tag(i)}ed, w${tag(i)}en` : undefined })))
-    const ps = Array.from({ length: 12 }, (_, i) => src(phrase(`go ${tag(i)}`, `繼續${i}`, `They go ${tag(i)} now.`)))
-    // Two paragraphs of the same unit: both can be asked.
-    const paragraphs = [{ id: 'p1', unitId: 'u1', title: 'A', sentences: lines(4) }, { id: 'p2', unitId: 'u1', title: 'A', sentences: lines(3) }]
-    for (const n of [15, 25, 35]) {
-      const qs = mixedQuiz([...many, ...ps], [...many, ...ps], paragraphs, n, rng)
-      expect(qs).toHaveLength(n)
-      const order = MIXED_KINDS
-      const at = qs.map(q => order.indexOf(q.kind))
-      expect(at).toEqual([...at].sort((a, b) => a - b))
-      expect(new Set(qs.map(q => q.kind))).toEqual(new Set(order))
-      expect(qs.filter(q => q.kind === 'order')).toHaveLength(n === 15 ? 1 : 2)
-      const ids = qs.flatMap(q => q.kind === 'order' ? [] : [q.src.item.id])
-      expect(new Set(ids).size).toBe(ids.length)
-    }
-  })
   it('例句挖空 offers four words in the same form as the answer', () => {
     const past = [['emphasize', '強調', 'The teacher emphasized the rules.'], ['steal', '偷', 'Someone stole my bike.'],
       ['identify', '辨認', 'She identified the bird.'], ['visit', '拜訪', 'We visited Grandma.'], ['plant', '種植', 'I plant trees.']]
@@ -195,11 +156,6 @@ describe('building quizzes', () => {
     if (q.kind !== 'cloze') return
     expect(q.options[q.answer]).toBe('emphasized')
     expect(new Set(q.options)).toEqual(new Set(['emphasized', 'stole', 'identified', 'visited']))
-  })
-  it('綜合測驗 on a small range asks what it can', () => {
-    const qs = mixedQuiz(pool, pool, [], 35, rng)
-    expect(qs.length).toBe(pool.length)
-    expect(qs.some(q => q.kind === 'order')).toBe(false)
   })
   it('compares answers loosely', () => {
     expect(norm('  Stole. ')).toBe('stole')

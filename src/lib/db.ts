@@ -12,6 +12,8 @@ export interface ParagraphRow { id: string; unitId: string; completedAt: number;
 export interface DayRow { date: string; cards: number; paragraphs: number }
 export interface EarnedRow { rewardId: string; earnedAt: number; redeemedAt?: number }
 export interface KnownRow { itemId: string }
+/** How she has done on one grammar drill (id = unitId:drillId). */
+export interface DrillRow { id: string; unitId: string; grammarId: string; right: number; wrong: number; lastRight: boolean; at: number }
 export interface KvRow { key: string; value: unknown }
 
 export const db = new Dexie('harvest') as Dexie & {
@@ -22,6 +24,7 @@ export const db = new Dexie('harvest') as Dexie & {
   earned: EntityTable<EarnedRow, 'rewardId'>
   known: EntityTable<KnownRow, 'itemId'>
   kv: EntityTable<KvRow, 'key'>
+  drills: EntityTable<DrillRow, 'id'>
 }
 
 db.version(1).stores({
@@ -33,6 +36,7 @@ db.version(1).stores({
   known: 'itemId',
   kv: 'key',
 })
+db.version(2).stores({ drills: 'id, grammarId' })
 
 /** Units the student is studying now (not archived). */
 export function activeUnits() {
@@ -92,3 +96,9 @@ export async function requestPersistence() {
     // Not supported: data still works, it's just evictable.
   }
 }
+
+export type DailyKind = 'words' | 'grammar'
+export const dailyKey = (kind: DailyKind, date = todayKey()) => `daily:${kind}:${date}`
+
+/** How many rounds of 每日單字 / 每日文法 she has finished today. */
+export const dailyDone = (kind: DailyKind) => getKv<number>(dailyKey(kind), 0)

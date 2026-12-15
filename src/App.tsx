@@ -6,19 +6,24 @@ import type { Reward } from './lib/types'
 import { Icon } from './ui'
 import Home from './screens/Home'
 import Session from './screens/Session'
-import Review from './screens/Review'
 import Exam, { HardReview } from './screens/Exam'
 import Rewards from './screens/Rewards'
 import SettingsScreen from './screens/Settings'
-import Quiz, { type QuizMode } from './screens/Quiz'
+import { DailyGrammar, DailyWords } from './screens/Daily'
+import { GrammarReview } from './screens/Grammar'
+import MockExam from './screens/MockExam'
+import ReadingPractice from './screens/ReadingPractice'
 
 export type Route =
   | { name: 'home' }
   | { name: 'session'; unitId: string; paragraphId: string }
-  | { name: 'review' }
+  | { name: 'dailyWords' }
+  | { name: 'dailyGrammar' }
+  | { name: 'grammarReview' }
+  | { name: 'reading' }
+  | { name: 'mock' }
   | { name: 'exam'; unitId?: string }
   | { name: 'hard'; unitId: string }
-  | { name: 'quiz'; mode: QuizMode }
   | { name: 'rewards' }
   | { name: 'settings' }
 
@@ -63,10 +68,13 @@ export default function App() {
       <main className="app">
         {route.name === 'home' && <Home />}
         {route.name === 'session' && <Session unitId={route.unitId} paragraphId={route.paragraphId} />}
-        {route.name === 'review' && <Review />}
+        {route.name === 'dailyWords' && <DailyWords />}
+        {route.name === 'dailyGrammar' && <DailyGrammar />}
+        {route.name === 'grammarReview' && <GrammarReview />}
+        {route.name === 'reading' && <ReadingPractice />}
+        {route.name === 'mock' && <MockExam />}
         {route.name === 'exam' && <Exam unitId={route.unitId} />}
         {route.name === 'hard' && <HardReview unitId={route.unitId} />}
-        {route.name === 'quiz' && <Quiz key={route.mode} mode={route.mode} />}
         {route.name === 'rewards' && <Rewards />}
         {route.name === 'settings' && <SettingsScreen />}
       </main>

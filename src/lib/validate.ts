@@ -1,4 +1,4 @@
-import type { Unit } from './types'
+import type { ExamQuestion, Unit } from './types'
 
 export interface Warning { where: string; message: string }
 
@@ -43,6 +43,15 @@ export function validateUnit(unit: Unit): Warning[] {
     const n = (g.examples ?? []).filter(e => e.trim()).length
     if (n && (g.examplesZh ?? []).filter(e => e.trim()).length !== n) out.push({ where: g.id, message: '例句和中文翻譯數量不同' })
   }
+
+  const exam = (where: string, q: ExamQuestion, blank: boolean) => {
+    if (q.options.length !== 4) out.push({ where, message: `「${q.prompt}」要有 4 個選項` })
+    if (q.answer < 0 || q.answer >= q.options.length) out.push({ where, message: `「${q.prompt}」的答案不在選項裡` })
+    if (new Set(q.options.map(o => o.trim())).size !== q.options.length) out.push({ where, message: `「${q.prompt}」有重複的選項` })
+    if (blank && !q.prompt.includes('___')) out.push({ where, message: `「${q.prompt}」沒有空格 ___` })
+  }
+  for (const g of unit.grammar) for (const q of g.drills ?? []) exam(g.id, q, true)
+  for (const q of unit.reading ?? []) exam('閱讀測驗', q, false)
 
   const inCards = new Set(unit.paragraphs.flatMap(p => p.cards))
   for (const i of [...unit.items, ...unit.grammar]) {

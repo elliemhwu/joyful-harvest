@@ -47,7 +47,7 @@ export default function UnitEditor({ draft, onChange, onPublished, onDiscard }: 
             onChange={e => edit(u => { u.category = e.target.value === 'textbook' ? undefined : e.target.value as UnitCategory })}>
             {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <div className="muted small">{unit.id} · {unit.paragraphs.length} paragraphs · {unit.items.length} words/phrases · {unit.grammar.length} grammar</div>
+          <div className="muted small">{unit.id} · {unit.paragraphs.length} paragraphs · {unit.items.length} words/phrases · {unit.grammar.length} grammar ({unit.grammar.reduce((n, g) => n + (g.drills?.length ?? 0), 0)} drills) · {unit.reading?.length ?? 0} reading questions</div>
         </div>
         <div className="row gap">
           <button className="btn ghost" onClick={onDiscard}>Discard</button>

@@ -12,7 +12,11 @@
         { "id": "p-take-care", "kind": "phrase", "text": "take care of sb/sth", "zh": "照顧" }
       ],
       "grammar": [
-        { "id": "g-will", "kind": "grammar", "name": "will + V", "pattern": "S + will + V", "zh": "未來式", "examples": ["The seed will grow."] }
+        { "id": "g-will", "kind": "grammar", "name": "will + V", "pattern": "S + will + V", "zh": "未來式", "examples": ["The seed will grow."], "examplesZh": ["種子會長大。"],
+          "drills": [
+            { "id": "g-will-d1", "prompt": "Tomorrow it ___ rain.", "options": ["will", "is", "was", "were"], "answer": 0, "explain": "未來式：will + 原形動詞。", "zh": "明天會下雨。" },
+            { "id": "g-will-d2", "prompt": "The seed will ___ soon.", "options": ["grows", "grow", "grew", "growing"], "answer": 1, "explain": "will 後面接原形動詞。", "zh": "種子很快就會長大。" }
+          ] }
       ],
       "paragraphs": [
         {
@@ -25,6 +29,10 @@
               "marks": [{ "text": "harvest", "ref": "w-harvest" }, { "text": "will be", "ref": "g-will" }] }
           ]
         }
+      ],
+      "reading": [
+        { "id": "e2e-r1", "prompt": "What do we take care of?", "options": ["Every seed", "The river", "A dog", "Nothing"], "answer": 0, "explain": "第一句：We take care of every seed." },
+        { "id": "e2e-r2", "prompt": "How will the harvest be?", "options": ["Bad", "Late", "Good", "Small"], "answer": 2 }
       ]
     }
   ],

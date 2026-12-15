@@ -1,7 +1,6 @@
 /**
- * 測驗: 單字抽考 (one kind of vocabulary question) and 綜合測驗 (a school-style
- * quiz mixing every kind). Questions come from the textbook's official words and
- * phrases in the units the student picks. Pure logic, no React or DB.
+ * Vocabulary question building (blanks, word forms, options with meanings), used by
+ * 模擬小考's paper builder in practice.ts. Pure logic, no React or DB.
  */
 
 import type { LexItem, Unit } from './types'
@@ -39,9 +38,6 @@ export type QuizQuestion =
   /** The forms typed in, plus the meaning picked from four. */
   | { id: string; kind: 'forms'; src: Src; base: string; labels: string[]; answers: string[]; meaning: Choice }
   | { id: string; kind: 'order'; unitId: string; title: string; sentences: Line[]; shuffled: number[] }
-
-/** What 綜合測驗 asks, in order. The plain word questions are left to 單字抽考. */
-export const MIXED_KINDS: QuizKind[] = ['forms', 'cloze', 'phrase', 'order']
 
 type Rng = () => number
 
@@ -360,82 +356,4 @@ export function makeQuestion(kind: Exclude<QuizKind, 'order'>, src: Src, pool: S
       return ch && { id, kind, src, parts: c.parts, zh: c.zh, ...ch }
     }
   }
-}
-
-export interface ParagraphSrc { id: string; unitId: string; title: string; sentences: Line[] }
-
-/** Up to five sentences in a row from a paragraph, shuffled (never already in order). */
-export function orderQuestion(p: ParagraphSrc, rng: Rng = Math.random, size = 5): QuizQuestion | null {
-  if (p.sentences.length < 3) return null
-  const len = Math.min(size, p.sentences.length)
-  const from = Math.floor(rng() * (p.sentences.length - len + 1))
-  const sentences = p.sentences.slice(from, from + len)
-  let shuffled = shuffle(sentences.map((_, i) => i), rng)
-  if (shuffled.every((v, i) => v === i)) shuffled = [...shuffled.slice(1), shuffled[0]]
-  return { id: `order:${p.id}:${from}`, kind: 'order', unitId: p.unitId, title: p.title, sentences, shuffled }
-}
-
-export type VocabType = 'spell' | 'enzh' | 'zhen' | 'mix'
-export const VOCAB_TYPES: { type: VocabType; label: string }[] = [
-  { type: 'spell', label: '拼寫' }, { type: 'enzh', label: '英選中' }, { type: 'zhen', label: '中選英' }, { type: 'mix', label: '綜合' },
-]
-
-/** 單字抽考: up to n items from the pool, all one kind of question (or a random mix of the three). Phrases are never spelled. */
-export function vocabQuiz(pool: Src[], optionPool: Src[], type: VocabType, n: number, rng: Rng = Math.random): QuizQuestion[] {
-  const out: QuizQuestion[] = []
-  for (const src of shuffle(pool, rng)) {
-    if (out.length >= n) break
-    const kinds = type === 'mix' ? shuffle(['spell', 'enzh', 'zhen'] as const, rng) : [type]
-    const q = kinds.map(k => makeQuestion(k, src, optionPool, rng)).find(Boolean)
-    if (q) out.push(q)
-  }
-  return out
-}
-
-const WEIGHTS: Partial<Record<QuizKind, number>> = { forms: 2, cloze: 4, phrase: 4, order: 1 }
-// Scarce kinds pick their items first so they aren't used up by the common ones.
-const FILL_ORDER: QuizKind[] = ['order', 'forms', 'phrase', 'cloze']
-const TOP_UP: QuizKind[] = ['cloze', 'phrase', 'forms']
-
-/** 綜合測驗: n questions spread over the kinds the range allows, each item asked once, grouped by kind. */
-export function mixedQuiz(pool: Src[], optionPool: Src[], paragraphs: ParagraphSrc[], n: number, rng: Rng = Math.random): QuizQuestion[] {
-  const can = (k: QuizKind) => k === 'order'
-    ? paragraphs.filter(p => p.sentences.length >= 3).length
-    : pool.filter(s => makeQuestion(k, s, optionPool, () => 0.5)).length
-  const caps = Object.fromEntries(MIXED_KINDS.map(kind => [kind, kind === 'order' ? Math.min(3, can(kind)) : can(kind)])) as Record<QuizKind, number>
-  const kinds = MIXED_KINDS.filter(k => caps[k] > 0)
-  const total = kinds.reduce((s, k) => s + WEIGHTS[k]!, 0)
-  // Largest remainder, so the parts add up to n.
-  const raw = kinds.map(k => ({ k, v: (n * WEIGHTS[k]!) / total }))
-  const target = Object.fromEntries(raw.map(r => [r.k, Math.floor(r.v)])) as Record<QuizKind, number>
-  let left = n - raw.reduce((s, r) => s + Math.floor(r.v), 0)
-  for (const r of [...raw].sort((a, b) => (b.v % 1) - (a.v % 1))) if (left-- > 0) target[r.k]++
-
-  const used = new Set<string>()
-  const byKind = new Map<QuizKind, QuizQuestion[]>(KINDS.map(k => [k.kind, []]))
-  const items = shuffle(pool, rng)
-  const take = (k: QuizKind) => {
-    if (k === 'order') {
-      const p = shuffle(paragraphs, rng).find(p => !used.has(`p:${p.id}`) && p.sentences.length >= 3)
-      if (!p) return false
-      used.add(`p:${p.id}`)
-      const q = orderQuestion(p, rng)
-      if (q) byKind.get(k)!.push(q)
-      return !!q
-    }
-    for (const s of items) {
-      if (used.has(key(s))) continue
-      const q = makeQuestion(k, s, optionPool, rng)
-      if (q) { used.add(key(s)); byKind.get(k)!.push(q); return true }
-    }
-    return false
-  }
-  let short = 0
-  for (const k of FILL_ORDER) for (let i = 0; i < (target[k] ?? 0); i++) if (!take(k)) short++
-  // Kinds that ran out of items: ask more of the common kinds instead.
-  for (let progress = true; short > 0 && progress;) {
-    progress = false
-    for (const k of TOP_UP) if (short > 0 && take(k)) { short--; progress = true }
-  }
-  return MIXED_KINDS.flatMap(kind => shuffle(byKind.get(kind)!, rng))
 }

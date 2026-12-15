@@ -40,7 +40,7 @@ async function openReading(page: Page) {
   await page.locator('input[type=file]').setInputFiles(FIXTURE)
   await page.getByRole('button', { name: '返回' }).click()
   await page.getByRole('button', { name: '開始撒種 Start' }).click()
-  await page.getByRole('button', { name: '跳過單字卡，直接閱讀 →' }).click()
+  await page.getByRole('button', { name: '閱讀', exact: true }).click()
 }
 
 const bar = (page: Page) => page.getByRole('group', { name: '聽整段' })
