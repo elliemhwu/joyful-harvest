@@ -79,7 +79,7 @@ function Today() {
   const { settings, go } = useApp()
   const dueCount = useLiveQuery(() => dueCards().then(c => c.length))
   const stats = useLiveQuery(getStats)
-  const daily = useLiveQuery(async () => ({ words: await dailyDone('words'), grammar: await dailyDone('grammar') }))
+  const daily = useLiveQuery(async () => ({ words: await dailyDone('words'), grammar: await dailyDone('grammar'), speed: await dailyDone('speed') }))
   const nextReward = useLiveQuery(async () => {
     const [config, earned, s] = await Promise.all([getRewardsConfig(), db.earned.toArray(), getStats()])
     const have = new Set(earned.map(e => e.rewardId))
@@ -98,6 +98,8 @@ function Today() {
         note={daily?.words ? '今天做過了 ✓' : dueCount ? `${dueCount} 個該複習了` : '12 個單字'} />
       <BigRow icon="list" title="每日文法" done={!!daily?.grammar} onClick={() => go({ name: 'dailyGrammar' })}
         note={daily?.grammar ? '今天做過了 ✓' : '12 題'} />
+      <BigRow icon="clock" title="每日快讀" beta done={!!daily?.speed} onClick={() => go({ name: 'speed' })}
+        note={daily?.speed ? '今天做過了 ✓' : '5 分鐘'} />
       {nextReward && (
         <button className="card row-card" onClick={() => go({ name: 'rewards' })}>
           <span className="reward-dot"><Icon name={nextReward.r.icon} /></span>
@@ -125,11 +127,11 @@ function Tests() {
   )
 }
 
-function BigRow({ icon, title, note, done, onClick }: { icon: string; title: string; note?: string; done?: boolean; onClick: () => void }) {
+function BigRow({ icon, title, note, beta, done, onClick }: { icon: string; title: string; beta?: boolean; note?: string; done?: boolean; onClick: () => void }) {
   return (
     <button className="card row-card big-row" onClick={onClick}>
       <span className={done ? 'big-dot on' : 'big-dot'}><Icon name={done ? 'check' : icon} size={24} /></span>
-      <span className="grow"><span className="h2">{title}</span></span>
+      <span className="grow"><span className="h2">{title}</span>{beta && <span className="beta">beta</span>}</span>
       {note && <span className="muted small">{note}</span>}
     </button>
   )

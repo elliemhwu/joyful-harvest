@@ -155,8 +155,8 @@ async function importMagazine(page: Page) {
   await page.locator('input[type=file]').setInputFiles(file)
   await page.getByRole('button', { name: '返回' }).click()
 }
-async function answerCheck(page: Page, option: string) {
-  for (let i = 0; i < 3; i++) {
+async function answerCheck(page: Page, option: string, count = 3) {
+  for (let i = 0; i < count; i++) {
     await page.getByRole('button', { name: option, exact: true }).click()
     await page.locator('.btn.primary').last().click()
   }
@@ -261,4 +261,43 @@ test('鼓勵: minutes are counted while she studies, not while the phone lies th
   await page.getByRole('button', { name: '完成' }).click()
   await expect(page.getByText(/你今天學習了 1[123] 分鐘，做得很好！/)).toBeVisible()
   await expect(page.getByText('流淚撒種的，必歡呼收割。')).toBeVisible()
+})
+
+test('每日快讀: a finished paragraph read three times, with speeds and questions', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 22, 19, 0) })
+  await importMagazine(page)
+  await page.getByRole('button', { name: /每日快讀/ }).click()
+  await expect(page.getByText('先學完一段課文，就可以開始快讀！')).toBeVisible()
+  await page.getByRole('button', { name: '返回' }).click()
+
+  await openUnit(page)
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
+  await page.getByRole('button', { name: /我讀完了/ }).click()
+  await answerCheck(page, 'yes')
+  await page.getByRole('button', { name: '跳過單字卡 →' }).click()
+  await page.getByRole('button', { name: '跳過練習 →' }).click()
+  await page.locator('.overlay').click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: '回這一篇' }).click()
+  await page.getByRole('button', { name: '返回' }).click()
+  await page.getByRole('button', { name: '今天', exact: true }).click()
+
+  await page.getByRole('button', { name: /每日快讀/ }).click()
+  const read = async (seconds: number) => {
+    await page.getByRole('button', { name: '開始' }).click()
+    await expect(page.locator('.reading')).toContainText('We take care of every seed.')
+    await expect(page.locator('.reading [role=button]')).toHaveCount(0)
+    await page.clock.runFor(seconds * 1000)
+    await page.getByRole('button', { name: '讀完了' }).click()
+  }
+  await read(12)
+  await answerCheck(page, 'yes', 2)
+  await expect(page.locator('.speed-line')).toHaveCount(1)
+  await read(10)
+  await read(8)
+  await answerCheck(page, 'yes', 1)
+  await expect(page.getByText(/你變快了！每分鐘多讀 \d+ 個字！/)).toBeVisible()
+  await expect(page.getByText('答對 3 / 3')).toBeVisible()
+  await expect(page.locator('.speed-line')).toHaveCount(3)
+  await page.getByRole('button', { name: '回首頁' }).click()
+  await expect(page.getByRole('button', { name: /每日快讀/ })).toContainText('今天做過了')
 })

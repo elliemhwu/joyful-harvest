@@ -12,6 +12,7 @@ import Exam, { HardReview } from './screens/Exam'
 import Rewards from './screens/Rewards'
 import SettingsScreen from './screens/Settings'
 import { DailyGrammar, DailyWords } from './screens/Daily'
+import SpeedReading from './screens/SpeedReading'
 import { GrammarReview } from './screens/Grammar'
 import Challenge from './screens/Challenge'
 import MockExam from './screens/MockExam'
@@ -26,6 +27,7 @@ export type Route =
   | { name: 'session'; unitId: string; paragraphId: string; step?: 'read' }
   | { name: 'dailyWords' }
   | { name: 'dailyGrammar' }
+  | { name: 'speed' }
   | { name: 'grammarReview' }
   | { name: 'reading'; unitId: string }
   | { name: 'mock' }
@@ -87,6 +89,7 @@ export default function App() {
         {route.name === 'session' && <Session unitId={route.unitId} paragraphId={route.paragraphId} start={route.step} />}
         {route.name === 'dailyWords' && <DailyWords />}
         {route.name === 'dailyGrammar' && <DailyGrammar />}
+        {route.name === 'speed' && <SpeedReading />}
         {route.name === 'grammarReview' && <GrammarReview />}
         {route.name === 'reading' && <ReadingPractice unitId={route.unitId} />}
         {route.name === 'mock' && <MockExam />}

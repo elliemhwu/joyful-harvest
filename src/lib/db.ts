@@ -101,10 +101,10 @@ export async function requestPersistence() {
   }
 }
 
-export type DailyKind = 'words' | 'grammar'
+export type DailyKind = 'words' | 'grammar' | 'speed'
 export const dailyKey = (kind: DailyKind, date = todayKey()) => `daily:${kind}:${date}`
 
-/** How many rounds of 每日單字 / 每日文法 she has finished today. */
+/** How many rounds of 每日單字 / 每日文法 / 每日快讀 she has finished today. */
 export const dailyDone = (kind: DailyKind) => getKv<number>(dailyKey(kind), 0)
 
 /** Best score of a unit's 直接挑戰, or of its whole-article 閱讀測驗. */

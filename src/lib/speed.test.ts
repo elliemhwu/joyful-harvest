@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest'
+import { pickParagraph, pickQuestions, understood, wordCount, wordsPerMinute, type SpeedRun } from './speed'
+import type { Paragraph } from './types'
+
+const para = (id: string, n = 7): Paragraph => ({
+  id, cards: [], sentences: [{ id: 's', text: "Don't panic — it's 1,300 years old.", zh: '' }],
+  questions: Array.from({ length: n }, (_, i) => ({ id: `q${i}`, type: 'choice' as const, prompt: '', options: ['a', 'b'], answer: 0 })),
+})
+const run = (paragraphId: string, at: number): SpeedRun => ({ at, unitId: 'u', paragraphId, words: 90, wpm: [80], ok: true })
+
+describe('speed reading', () => {
+  it('counts words, not punctuation, and turns time into words per minute', () => {
+    expect(wordCount(para('p'))).toBe(6)
+    expect(wordsPerMinute(90, 60_000)).toBe(90)
+    expect(wordsPerMinute(90, 45_000)).toBe(120)
+  })
+  it('asks different questions after the first and last reading', () => {
+    const [a, b] = pickQuestions(para('p'))
+    expect(new Set([...a, ...b].map(q => q.id)).size).toBe(4)
+    expect(pickQuestions(para('p', 2)).map(q => q.length)).toEqual([2, 0])
+  })
+  it('takes unread paragraphs first, then the one read longest ago, and needs questions', () => {
+    const all = ['a', 'b', 'c'].map(id => ({ unitId: 'u', paragraph: para(id) }))
+    expect(pickParagraph(all, [run('a', 5), run('b', 3)])?.paragraph.id).toBe('c')
+    expect(pickParagraph(all, [run('a', 5), run('b', 3), run('c', 9)])?.paragraph.id).toBe('b')
+    expect(pickParagraph([{ unitId: 'u', paragraph: para('x', 0) }], [])).toBeNull()
+  })
+  it('only counts a reading she understood', () => {
+    expect(understood(2, 4, [80, 90, 100])).toBe(true)
+    expect(understood(1, 4, [80, 90, 100])).toBe(false)
+    expect(understood(4, 4, [80, 900, 100])).toBe(false)
+  })
+})

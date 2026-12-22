@@ -8,13 +8,16 @@ paragraph's grammar points, each explained and then drilled with school-style fo
 閱讀 (the paragraph with tap-to-explain help) and 檢測 (a self-check). The tutor sets each unit's
 type, 課文 or 課外閱讀.
 
-The home screen has three pages, by when she needs them: 今天 (每日單字, 每日文法), 課程 (one line per unit;
+The home screen has three pages, by when she needs them: 今天 (每日單字, 每日文法, 每日快讀), 課程 (one line per unit;
 each opens its own page with the paragraphs, 直接挑戰, 整篇閱讀測驗, 考試重點 and 生難字) and 考前 (單字總複習,
 文法總複習, 模擬小考):
 - 每日單字: about 12 cards from every unit, 課文 and 課外閱讀 (official words and words from her level up,
   names left out). Due cards come first, then 生難字, then words not seen yet, then the rest at random.
 - 每日文法: about 12 grammar drills from every unit, at most two per point. Drills missed last time come
   first, then points she often misses, then drills not tried yet. Each answer shows why, and the 中文.
+- 每日快讀 (beta): one paragraph she has finished, read three times against the clock, with questions after
+  the first and last reading. Shows words per minute each time; a run counts in her history only if at least
+  half the answers are right. Logic in `src/lib/speed.ts`.
 - 單字總複習: tick 課文 units and review all their official words and phrases at once.
 - 文法總複習: tick 課文 units and go through their grammar points: explanation, then drills.
 - 課外閱讀 sections start with 閱讀 → 檢測, then 單字 → 文法; she can then read and be tested again. The
