@@ -6,6 +6,7 @@ import { HARD_PREFIX } from '../lib/srs'
 import { Icon, TopBar } from '../ui'
 import Flashcards, { type DeckCard } from './Flashcards'
 import { DrillRun } from './Grammar'
+import Done from './Praise'
 
 const DAILY_SIZE = 12
 const markDone = async (kind: DailyKind) => setKv(dailyKey(kind), (await dailyDone(kind)) + 1)
@@ -50,21 +51,24 @@ export function DailyWords() {
   const [cards, setCards] = useState<DeckCard[] | null>(null)
   const [finished, setFinished] = useState(false)
   const [round, setRound] = useState(0)
-  useEffect(() => { pickWords(settings.level).then(setCards) }, [settings.level, round])
+  // Only the latest pick counts: a second one would swap the deck under the card she is on.
+  useEffect(() => {
+    let current = true
+    pickWords(settings.level).then(c => { if (current) setCards(c) })
+    return () => { current = false }
+  }, [settings.level, round])
 
   if (!cards) return null
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title="每日單字" />
       {cards.length === 0 ? (
-        <div className="card center"><Icon name="sprout" size={32} /><div>還沒有單字。先匯入老師傳來的單元。</div></div>
+        <div className="card center"><Icon name="book" size={32} /><div>還沒有單字。</div></div>
       ) : finished ? (
-        <div className="card center done">
-          <span className="big-stamp"><Icon name="sun" size={40} /></span>
-          <div className="h2">今天的 {cards.length} 個單字背好了！</div>
+        <Done title={`你好棒！完成了今天的 ${cards.length} 個單字！`}>
           <button className="btn primary" onClick={() => go({ name: 'home' })}>回首頁</button>
           <button className="btn" onClick={() => { setFinished(false); setCards(null); setRound(r => r + 1) }}>再來一組</button>
-        </div>
+        </Done>
       ) : (
         <Flashcards key={round} cards={cards} doneLabel="完成"
           onDone={async () => { await markDone('words'); setFinished(true); refreshRewards() }} />
@@ -78,21 +82,23 @@ export function DailyGrammar() {
   const [drills, setDrills] = useState<DrillRef[] | null>(null)
   const [round, setRound] = useState(0)
   const [finished, setFinished] = useState(false)
-  useEffect(() => { pickDrills().then(setDrills) }, [round])
+  useEffect(() => {
+    let current = true
+    pickDrills().then(d => { if (current) setDrills(d) })
+    return () => { current = false }
+  }, [round])
 
   if (!drills) return null
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title="每日文法" />
       {drills.length === 0 ? (
-        <div className="card center"><Icon name="list" size={32} /><div>還沒有文法練習題。等老師傳來有文法題的單元。</div></div>
+        <div className="card center"><Icon name="list" size={32} /><div>還沒有文法練習題。</div></div>
       ) : finished ? (
-        <div className="card center done">
-          <span className="big-stamp"><Icon name="sun" size={40} /></span>
-          <div className="h2">今天的文法練習完成了！</div>
+        <Done title={`你好棒！完成了今天的文法練習！`}>
           <button className="btn primary" onClick={() => go({ name: 'home' })}>回首頁</button>
           <button className="btn" onClick={() => { setFinished(false); setDrills(null); setRound(r => r + 1) }}>再來一組</button>
-        </div>
+        </Done>
       ) : (
         <DrillRun key={round} drills={drills} doneLabel="完成" onDone={async () => { await markDone('grammar'); setFinished(true) }} />
       )}

@@ -6,6 +6,7 @@ import { categoryOf, itemMap, paragraphName, paragraphWords, pickQuiz } from '..
 import type { GrammarPoint } from '../lib/types'
 import { Icon, TopBar } from '../ui'
 import Check from './Check'
+import Done from './Praise'
 import Flashcards from './Flashcards'
 import { GrammarPractice } from './Grammar'
 import ReadView from './ReadView'
@@ -27,6 +28,8 @@ export default function Session({ unitId, paragraphId, start }: { unitId: string
   /** One 檢測 score per time through; a second one means she chose to read again. */
   const [scores, setScores] = useState<number[]>([])
   const [round, setRound] = useState(0)
+  /** This paragraph was the last one missing from its unit. */
+  const [unitDone, setUnitDone] = useState(false)
 
   const unit = stored?.data
   const index = unit?.paragraphs.findIndex(p => p.id === paragraphId) ?? -1
@@ -52,6 +55,8 @@ export default function Session({ unitId, paragraphId, start }: { unitId: string
 
   const finish = async (all: number[]) => {
     const best = all.length ? Math.max(...all) : undefined
+    const done = new Set((await db.paragraphs.toArray()).map(p => p.id))
+    setUnitDone(!done.has(paragraph.id) && unit.paragraphs.every(p => p.id === paragraph.id || done.has(p.id)))
     await db.paragraphs.put({ id: paragraph.id, unitId, completedAt: Date.now(), score: best, taps })
     if (round === 0) await logActivity('paragraphs')
     setStep('done')
@@ -94,21 +99,15 @@ export default function Session({ unitId, paragraphId, start }: { unitId: string
         next('check', all)
       }} />}
       {step === 'done' && (
-        <div className="card center done">
-          <span className="big-stamp"><Icon name="leaf" size={40} /></span>
-          <div className="h2">這一段的種子撒好了！</div>
-          <div className="muted">
-            {cards.length} 個單字{points.length > 0 && ` · ${points.length} 個文法`}
-            {scores.length > 0 && ` · 答對 ${scores.map(n => `${n} / ${quiz.length}`).join(' → ')}`}
-            {` · 點了 ${taps} 次提示`}
-          </div>
-          <p className="verse">流淚撒種的，必歡呼收割。<br /><span className="muted small">詩篇 126:5</span></p>
+        <Done title={`你好棒！完成了這一${!unitDone ? '段' : magazine ? '篇' : '課'}的學習！`}
+          facts={[`${cards.length} 個單字`, points.length > 0 && `${points.length} 個文法`,
+            scores.length > 0 && `答對 ${scores.map(n => `${n} / ${quiz.length}`).join(' → ')}`].filter(Boolean).join(' · ')}>
           {magazine && <button className="btn" onClick={again}><Icon name="refresh" size={18} /> 再閱讀和檢測一次</button>}
           {magazine && index === unit.paragraphs.length - 1 && (unit.reading?.length ?? 0) > 0 && (
             <button className="btn" onClick={() => go({ name: 'reading', unitId })}><Icon name="article" size={18} /> 整篇閱讀測驗</button>
           )}
           <button className="btn primary" onClick={() => go({ name: 'home' })}>回首頁</button>
-        </div>
+        </Done>
       )}
     </div>
   )

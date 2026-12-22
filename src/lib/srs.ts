@@ -23,7 +23,7 @@ export async function dueCards(now = new Date()): Promise<CardRow[]> {
   return due.filter(c => active.has(c.unitId))
 }
 
-/** A word counts as harvested once it survives a week+ between reviews. */
+/** A word counts as mastered once it survives a week+ between reviews. */
 export function isMastered(card: CardRow) {
   return card.state === State.Review && card.stability >= 7
 }

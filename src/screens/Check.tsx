@@ -45,7 +45,7 @@ function Choice({ q, onNext }: { q: Extract<Question, { type: 'choice' }>; onNex
       {picked !== null && (
         <>
           <div className={picked === q.answer ? 'feedback right' : 'feedback wrong'}>
-            {picked === q.answer ? '答對了！' : '沒關係，正確答案已標出來了。'}
+            {picked === q.answer ? '答對了！' : '沒關係，記住正確答案就好！'}
           </div>
           <button className="btn primary" onClick={() => onNext(picked === q.answer)}>下一題</button>
         </>

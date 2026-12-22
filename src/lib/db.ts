@@ -9,7 +9,11 @@ import type { RewardsConfig, Unit } from './types'
 export interface StoredUnit { id: string; version: number; data: Unit; savedAt: number; archivedAt?: number }
 export interface CardRow extends Card { itemId: string; unitId: string }
 export interface ParagraphRow { id: string; unitId: string; completedAt: number; score?: number; taps?: number }
-export interface DayRow { date: string; cards: number; paragraphs: number }
+export interface DayRow {
+  date: string; cards: number; paragraphs: number
+  /** Time spent on study screens. */
+  seconds?: number
+}
 export interface EarnedRow { rewardId: string; earnedAt: number; redeemedAt?: number }
 export interface KnownRow { itemId: string }
 /** How she has done on one grammar drill (id = unitId:drillId). */

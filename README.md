@@ -115,7 +115,7 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
 - `zh` holds meanings only. Irregular forms go in `forms` (`"stole, stolen"`, `"pl. identities"`) and
   collocations, word parts or tips in `note`; grammar points can have a `note` memory tip.
   The card back shows them on their own small lines.
-- `cards` per paragraph = the card order for that day's 撒種 step.
+- `cards` per paragraph = the card order for that section's 單字 step.
 - `flow` is `"learn"` (default: learn first — 單字 → 文法 → 閱讀 → 檢測 — so the questions go smoothly) or
   `"challenge"` (直接挑戰: the unit's grammar drills and reading questions first, as a challenge, then back to
   learn the grammar she missed and read the text). Challenge units are listed after the others; their home card has a 直接挑戰 button with the best score.

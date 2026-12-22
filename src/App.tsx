@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { DEFAULT_SETTINGS, getSettings, requestPersistence, updateSettings, type Settings } from './lib/db'
 import { checkRewards } from './lib/progress'
+import { trackStudyTime } from './lib/studyTime'
 import { applyTheme } from './lib/themes'
 import type { Reward } from './lib/types'
 import { Icon } from './ui'
@@ -56,6 +57,9 @@ export default function App() {
     refreshRewards()
   }, [refreshRewards])
 
+  const studying = !['home', 'settings', 'rewards'].includes(route.name)
+  useEffect(() => (studying ? trackStudyTime() : undefined), [studying])
+
   const saveSettings = async (patch: Partial<Settings>) => {
     await updateSettings(patch)
     const next = { ...settings, ...patch }
@@ -84,7 +88,7 @@ export default function App() {
       {celebrate.length > 0 && (
         <div className="overlay" onClick={() => setCelebrate([])}>
           <div className="sheet celebrate" onClick={e => e.stopPropagation()}>
-            <div className="muted small">歡呼收割！You earned something</div>
+            <div className="muted small">太棒了！你得到獎勵了</div>
             {celebrate.map(r => (
               <div key={r.id} className={r.kind === 'tutor' ? 'coupon' : 'coupon theme'}>
                 <span className="coupon-icon"><Icon name={r.icon} size={28} /></span>

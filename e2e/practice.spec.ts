@@ -28,7 +28,7 @@ test('每日單字: cards from every unit, then marked done for today', async ({
   await expect(page.locator('.fc-count')).toHaveText('1 / 3')
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '✓ 知道了' }).click()
   await page.getByRole('button', { name: '完成' }).click()
-  await expect(page.getByText('今天的 3 個單字背好了！')).toBeVisible()
+  await expect(page.getByText('完成了今天的 3 個單字！')).toBeVisible()
   await page.getByRole('button', { name: '回首頁' }).click()
   await expect(page.getByRole('button', { name: /每日單字/ })).toContainText('今天做過了')
 })
@@ -45,7 +45,7 @@ test('每日文法: drills with explanations and a score', async ({ page }) => {
   await expect(page.locator('.quiz-score')).toHaveText('1 / 2')
   await expect(page.getByText('再看一次這些文法')).toBeVisible()
   await page.getByRole('button', { name: '完成' }).click()
-  await expect(page.getByText('今天的文法練習完成了！')).toBeVisible()
+  await expect(page.getByText('完成了今天的文法練習！')).toBeVisible()
 })
 
 test('閱讀練習: answer first, then read, then the key words and grammar', async ({ page }) => {
@@ -222,4 +222,20 @@ test('閱讀: a word inside a phrase offers the phrase too, and the card never c
   }).toBe(true)
   await card.getByRole('button', { name: 'extra phrase' }).click()
   await expect(card).toContainText('測試片語')
+})
+
+test('鼓勵: minutes are counted while she studies, not while the phone lies there', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 22, 19, 0) })
+  await importLesson(page)
+  await page.getByRole('button', { name: /每日單字/ }).click()
+  await expect(page.locator('.fc-count')).toHaveText('1 / 3')
+  for (let i = 0; i < 11; i++) {
+    await page.evaluate(() => window.dispatchEvent(new Event('scroll')))
+    await page.clock.runFor(60_000)
+  }
+  await page.clock.runFor(30 * 60_000) // left lying: only the first two minutes can count
+  for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: '✓ 知道了' }).click(); await page.clock.runFor(1000) }
+  await page.getByRole('button', { name: '完成' }).click()
+  await expect(page.getByText(/你今天學習了 1[123] 分鐘，做得很好！/)).toBeVisible()
+  await expect(page.getByText('流淚撒種的，必歡呼收割。')).toBeVisible()
 })

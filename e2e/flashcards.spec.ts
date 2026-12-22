@@ -31,7 +31,7 @@ async function swipe(page: Page, dir: 'right' | 'left') {
   await page.mouse.up()
 }
 
-test('daily seed: flip, swipe, undo, repeat 還在學習 until known, then read and earn the reward', async ({ page }) => {
+test('a paragraph: flip, swipe, undo, repeat 還在學習 until known, then read and earn the reward', async ({ page }) => {
   await importLesson(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
 
@@ -78,7 +78,7 @@ test('daily seed: flip, swipe, undo, repeat 還在學習 until known, then read 
   await page.getByRole('button', { name: /看結果|完成|下一題/ }).first().click()
   await page.getByRole('button', { name: '開始閱讀' }).click()
   await page.getByRole('button', { name: /我讀完了/ }).click()
-  await expect(page.getByText('這一段的種子撒好了！')).toBeVisible()
+  await expect(page.getByText('你好棒！完成了這一課的學習！')).toBeVisible()
   await expect(page.getByText('First textbook unit treat')).toBeVisible()
   await expect(page.getByText('First magazine treat')).toHaveCount(0)
 
@@ -172,5 +172,5 @@ test('單字 and 文法 can be skipped: any step in any order', async ({ page })
   await expect(count(page)).toHaveText('1 / 3')
   await page.getByRole('button', { name: '閱讀', exact: true }).click()
   await page.getByRole('button', { name: /我讀完了/ }).click()
-  await expect(page.getByText('這一段的種子撒好了！')).toBeVisible()
+  await expect(page.getByText('你好棒！完成了這一課的學習！')).toBeVisible()
 })

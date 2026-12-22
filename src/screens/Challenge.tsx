@@ -45,7 +45,6 @@ export default function Challenge({ unitId }: { unitId: string }) {
     <div style={{ display: relearn ? 'none' : undefined }}>
       <Paper key={round} paper={paper} minutes={null} onExit={back} title={`挑戰：${unit.title}`} onHandIn={handIn}
         after={<>
-          <div className="muted small">回頭學習：先看錯的文法，再一段一段讀課文。</div>
           {missed && missed.length > 0 && (
             <button className="btn primary" onClick={() => { setRelearn(true); window.scrollTo(0, 0) }}>
               <Icon name="pencil" size={18} /> 回頭學文法（{missed.length} 個）

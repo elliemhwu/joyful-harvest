@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { currentVoice, englishVoices, onVoicesChange, setVoiceChoice, speak, voiceChoice } from '../lib/speech'
 import { Icon } from '../ui'
 
-const SAMPLE = 'Every morning, we take care of the seeds in our garden.'
+const SAMPLE = 'You are doing a great job. Keep going, one page at a time.'
 
 /**
  * 朗讀聲音: which English voice reads aloud. Some Apple voices ignore the speed

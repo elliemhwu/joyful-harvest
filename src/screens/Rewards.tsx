@@ -6,6 +6,7 @@ import { getStats, goalProgress, goalText } from '../lib/progress'
 import { isMastered } from '../lib/srs'
 import type { StudyItem } from '../lib/types'
 import { Bar, Icon, TopBar } from '../ui'
+import { VerseLine } from './Praise'
 
 export default function Rewards() {
   const { go } = useApp()
@@ -14,14 +15,14 @@ export default function Rewards() {
       getRewardsConfig(), db.earned.toArray(), getStats(), db.cards.toArray(), db.units.toArray(),
     ])
     const maps = units.map(u => itemMap(u.data))
-    const harvested = cards.filter(isMastered)
+    const mastered = cards.filter(isMastered)
       .map(c => maps.map(m => m.get(c.itemId)).find(Boolean))
       .filter((i): i is StudyItem => !!i)
-    return { config, earned: new Map(earned.map(e => [e.rewardId, e])), stats, harvested }
+    return { config, earned: new Map(earned.map(e => [e.rewardId, e])), stats, mastered }
   })
 
   if (!data) return null
-  const { config, earned, stats, harvested } = data
+  const { config, earned, stats, mastered } = data
   const got = config.rewards.filter(r => earned.has(r.id))
   const upcoming = config.rewards.filter(r => !earned.has(r.id))
 
@@ -68,12 +69,13 @@ export default function Rewards() {
         )
       })}
 
-      <div className="section-title">收割的單字 · {harvested.length}</div>
+      <div className="section-title">記住的單字 · {mastered.length}</div>
       <div className="card">
-        {harvested.length === 0
-          ? <div className="muted small">單字複習到記得一週以上，就會在這裡長出來。</div>
-          : <div className="garden">{harvested.map(i => <span key={i.id} className="crop"><Icon name="sprout" size={14} /> {itemTitle(i)}</span>)}</div>}
+        {mastered.length === 0
+          ? <div className="muted small">複習到記得一週以上的單字，會出現在這裡。</div>
+          : <div className="mastered">{mastered.map(i => <span key={i.id} className="crop"><Icon name="check" size={14} /> {itemTitle(i)}</span>)}</div>}
       </div>
+      <VerseLine at="rewards" />
     </div>
   )
 }

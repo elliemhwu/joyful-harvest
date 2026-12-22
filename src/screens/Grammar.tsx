@@ -9,6 +9,7 @@ import type { ExamQuestion, GrammarPoint } from '../lib/types'
 import { Bar, Icon, TopBar } from '../ui'
 import ItemDetails from './ItemDetails'
 import UnitPicker from './UnitPicker'
+import Done, { VerseLine } from './Praise'
 
 /** A sentence with its ___ shown as a blank, or filled with the answer once she has answered. */
 export function BlankSentence({ text, fill }: { text: string; fill?: string }) {
@@ -83,7 +84,7 @@ export function DrillRun({ drills, onDone, doneLabel = '完成' }: { drills: Dri
       <div className="stack">
         <div className="card center">
           <div className="quiz-score">{drills.length - missed.length} / {drills.length}</div>
-          <div className="muted">{missed.length ? '錯的題目，下次每日文法會再出現。' : '全對！'}</div>
+          <div className="muted">{missed.length ? '做得很好！錯的題目會再練到。' : '太棒了，全對！'}</div>
         </div>
         {points.length > 0 && <div className="section-title">再看一次這些文法</div>}
         {points.map(p => <GrammarCard key={p.id} point={p} />)}
@@ -146,6 +147,7 @@ export function GrammarReview() {
   const units = useLiveQuery(() => activeUnits().then(us => sortUnits(us).filter(u => categoryOf(u.data) === 'textbook')))
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [started, setStarted] = useState(false)
+  const [finished, setFinished] = useState(false)
   const points = useMemo(() => (units ?? []).filter(u => picked.has(u.id))
     .flatMap(u => u.data.grammar.map(point => ({ unitId: u.id, point }))), [units, picked])
 
@@ -155,14 +157,15 @@ export function GrammarReview() {
     <div className="stack">
       <TopBar onBack={() => (started ? setStarted(false) : go({ name: 'home' }))} title="文法總複習" />
       {started
-        ? <GrammarPractice points={points} onDone={() => setStarted(false)} doneLabel="完成總複習" />
+        ? <GrammarPractice points={points} onDone={() => { setStarted(false); setFinished(true) }} doneLabel="完成總複習" />
         : <>
-          <div className="muted small">勾選課文範圍，一個一個文法看說明、做練習題。</div>
+          {finished && <Done title="你好棒！完成了文法總複習！" />}
           <UnitPicker units={units} picked={picked} setPicked={setPicked}
             count={u => `${u.grammar.length} 個文法`} />
-          <button className="btn primary" disabled={points.length === 0} onClick={() => setStarted(true)}>
+          <button className="btn primary" disabled={points.length === 0} onClick={() => { setStarted(true); setFinished(false) }}>
             <Icon name="list" size={18} /> 開始（{points.length} 個文法 · {drills} 題）
           </button>
+          {!finished && <VerseLine at="grammar" />}
         </>}
     </div>
   )

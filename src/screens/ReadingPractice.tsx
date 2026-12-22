@@ -9,6 +9,7 @@ import { CategoryIcon, Icon, TopBar } from '../ui'
 import Flashcards from './Flashcards'
 import { GrammarPractice } from './Grammar'
 import { Paper } from './MockExam'
+import Done, { VerseLine } from './Praise'
 import ReadView from './ReadView'
 
 type Step = { name: 'test' } | { name: 'read'; index: number } | { name: 'words' } | { name: 'grammar' } | { name: 'done' }
@@ -33,7 +34,6 @@ export default function ReadingPractice({ only }: { only?: string }) {
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title="閱讀練習" />
-      <div className="muted small">先像考試一樣讀文章、作答。交卷後看詳解，再進入閱讀模式把文章讀懂，最後複習重點單字和文法。</div>
       {units.length === 0 && <div className="card center"><Icon name="article" size={32} /><div>還沒有附閱讀測驗的文章。</div></div>}
       <div className="card list">
         {units.map(u => {
@@ -50,6 +50,7 @@ export default function ReadingPractice({ only }: { only?: string }) {
           )
         })}
       </div>
+      <VerseLine at="reading" />
     </div>
   )
 }
@@ -107,11 +108,9 @@ function Practice({ unit, home, onExit }: { unit: Unit; home: boolean; onExit: (
       )}
       {step.name === 'grammar' && <GrammarPractice points={points} onDone={() => setStep({ name: 'done' })} />}
       {step.name === 'done' && (
-        <div className="card center done">
-          <span className="big-stamp"><Icon name="leaf" size={40} /></span>
-          <div className="h2">這篇讀完了！</div>
+        <Done title="你好棒！完成了這一篇的學習！">
           <button className="btn primary" onClick={onExit}>{home ? '回首頁' : '回閱讀練習'}</button>
-        </div>
+        </Done>
       )}
     </div>
   )

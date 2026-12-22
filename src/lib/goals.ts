@@ -32,7 +32,7 @@ export function goalText(goal: RewardGoal) {
   switch (g.type) {
     case 'streak': return `連續學習 ${g.days} 天`
     case 'paragraphs': return `完成 ${g.count} 個段落`
-    case 'wordsMastered': return `收割 ${g.count} 個單字`
+    case 'wordsMastered': return `記住 ${g.count} 個單字`
     case 'unitsComplete': return g.category === 'textbook'
       ? `完成第 ${g.count} 個${CATEGORIES.textbook}單元`
       : `完成 ${g.count} 篇${CATEGORIES.magazine}`

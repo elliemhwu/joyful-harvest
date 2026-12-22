@@ -8,6 +8,7 @@ import { recordDrill, setHard } from '../lib/srs'
 import { Icon, TopBar } from '../ui'
 import { BlankSentence } from './Grammar'
 import UnitPicker from './UnitPicker'
+import { PraiseLines, VerseLine } from './Praise'
 
 type Answers = Record<number, number>
 
@@ -50,7 +51,7 @@ export default function MockExam() {
             <button className={!timed ? 'on' : ''} onClick={() => setTimed(false)}>不計時</button>
           </div>
         </div>
-        <div className="muted small">約 {total} 題：字彙、文法選擇、綜合測驗{minutes >= 30 ? '、文意選填' : ''}、篇章結構、閱讀測驗。{timed ? '時間到會自動交卷。' : ''}</div>
+        <div className="muted small">約 {total} 題{timed ? '，時間到會自動交卷' : ''}</div>
       </div>
       <div className="section-title">範圍</div>
       <UnitPicker units={units} picked={picked} setPicked={f => setChosen(f(picked))}
@@ -58,6 +59,7 @@ export default function MockExam() {
       <button className="btn primary" disabled={picked.size === 0} onClick={start}>
         <Icon name="clock" size={18} /> 開始考試
       </button>
+      <VerseLine at="mock" />
     </div>
   )
 }
@@ -115,7 +117,11 @@ export function Paper({ paper, minutes, onExit, title = '模擬小考', after, o
       {handedIn && (
         <div className="card center">
           <div className="quiz-score">{score} / {all.length}</div>
-          <div className="muted small">{minutes && left === 0 ? '時間到，已自動交卷。' : '已交卷。'}{all.some(({ q }) => q.item) ? '錯的單字已放到各單元的「生難字」。' : ''}</div>
+          <div className="h2">{score >= all.length * 0.8 ? '太棒了！考得很好！' : answered === all.length ? '你好棒！認真寫完了！' : '繼續加油！'}</div>
+          {!!minutes && left === 0 && <div className="muted small">時間到，已自動交卷。</div>}
+          <PraiseLines />
+          <VerseLine at="result" />
+          {all.some(({ q }) => q.item && answers[q.n] !== q.answer) && <div className="muted small">錯的單字已加到「生難字」。</div>}
           {paper.length > 1 && <div className="score-table">
             {paper.map((s, i) => {
               const right = s.questions.filter(q => answers[q.n] === q.answer).length

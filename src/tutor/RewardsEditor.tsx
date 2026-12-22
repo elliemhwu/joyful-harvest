@@ -9,7 +9,7 @@ type GoalType = ReturnType<typeof normalizeGoal>['type']
 const GOALS: { type: GoalType; label: string }[] = [
   { type: 'streak', label: 'Study streak (days)' },
   { type: 'paragraphs', label: 'Paragraphs finished' },
-  { type: 'wordsMastered', label: 'Words harvested' },
+  { type: 'wordsMastered', label: 'Words mastered' },
   { type: 'unitsComplete', label: 'Units finished' },
 ]
 

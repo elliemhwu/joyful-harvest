@@ -1,6 +1,7 @@
 import { categoryOf } from './content'
 import { db, getRewardsConfig } from './db'
 import { goalProgress, type Stats } from './goals'
+import { studied } from './praise'
 import { isMastered } from './srs'
 import { computeStreak } from './streak'
 import type { Reward } from './types'
@@ -20,7 +21,7 @@ export async function getStats(): Promise<Stats> {
     if (u.data.paragraphs.length && u.data.paragraphs.every(p => done.has(p.id))) unitsDone[categoryOf(u.data)]++
   }
   return {
-    streak: computeStreak(days.filter(d => d.cards + d.paragraphs > 0).map(d => d.date)),
+    streak: computeStreak(days.filter(studied).map(d => d.date)),
     paragraphsDone: done.size,
     wordsMastered: cards.filter(isMastered).length,
     unitsDone,

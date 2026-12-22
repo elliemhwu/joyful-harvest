@@ -9,6 +9,7 @@ import type { StudyItem, Unit } from '../lib/types'
 import { Icon, TopBar } from '../ui'
 import Flashcards, { type DeckCard } from './Flashcards'
 import UnitPicker from './UnitPicker'
+import Done, { VerseLine } from './Praise'
 
 const officialWords = (u: Unit) => officialItems(u).filter(i => i.kind !== 'grammar')
 
@@ -28,14 +29,14 @@ export default function Exam({ unitId }: { unitId?: string }) {
     if (!unit) return null
     return (
       <UnitDeck cards={officialItems(unit).map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
-        title={`${unit.title} · 考試重點`} doneText="整個單元複習完了！" />
+        title={`${unit.title} · 考試重點`} doneText="你好棒！複習完整個單元了！" />
     )
   }
 
   if (cards) {
     return (
       <UnitDeck cards={cards} onBack={() => setCards(null)}
-        title={`單字總複習 · ${picked.size} 個單元`} doneText="選的範圍都複習完了！" />
+        title={`單字總複習 · ${picked.size} 個單元`} doneText="你好棒！複習完所有單字了！" />
     )
   }
 
@@ -56,11 +57,11 @@ export default function Exam({ unitId }: { unitId?: string }) {
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title="單字總複習 Exam review" />
-      <div className="muted small">勾選課文範圍，一次複習裡面所有的考試重點單字和片語。文法請用「文法總複習」。</div>
       <UnitPicker units={units} picked={picked} setPicked={setPicked} count={u => `${officialWords(u).length} 項`} />
       <button className="btn primary" disabled={picked.size === 0} onClick={start}>
         開始總複習（{picked.size} 個單元 · {total} 項）
       </button>
+      <VerseLine at="exam" />
     </div>
   )
 }
@@ -88,10 +89,11 @@ export function HardReview({ unitId }: { unitId: string }) {
   return (
     <UnitDeck cards={data.items.map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
       title={`${data.unit.title} · 生難字複習`}
-      doneText={data.items.length ? `還有 ${data.items.length} 個生難字，下次再來。` : '生難字都記住了！'}
+      doneText={data.items.length ? `你好棒！還剩 ${data.items.length} 個生難字！` : '太棒了！生難字都記住了！'}
       empty={<>
         <div className="h2">沒有生難字</div>
-        <div className="muted small">背單字卡時按 ☆，或是左滑「還在學習」過的卡片，會放到這裡集中複習。下次一次就右滑「知道了」，就會離開。</div>
+        <div className="muted small">單字卡按 ☆ 或「還在學習」，就會加到這裡。</div>
+        <VerseLine at="hard" />
       </>} />
   )
 }
@@ -109,10 +111,10 @@ function UnitDeck({ cards, title, doneText, empty, onBack }: {
       {drill && !finished ? (
         <Flashcards cards={drill} onDone={() => { setFinished(true); refreshRewards() }} />
       ) : cards.length === 0 && !finished ? (
-        <div className="card center"><Icon name="sprout" size={32} />{empty}</div>
+        <div className="card center"><Icon name="star" size={32} />{empty}</div>
       ) : (
         <>
-          {finished && <div className="feedback right">{doneText}</div>}
+          {finished && <Done title={doneText} />}
           {cards.length > 0 && (
             <button className="btn primary" onClick={() => { setFinished(false); setDrill(cards) }}>
               開始複習（{cards.length} 張）

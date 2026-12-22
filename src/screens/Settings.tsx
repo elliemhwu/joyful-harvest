@@ -7,6 +7,7 @@ import { importFile, removeUnits, setArchived } from '../lib/sync'
 import { THEMES } from '../lib/themes'
 import { Icon, TopBar } from '../ui'
 import VoicePicker from './VoicePicker'
+import { VerseLine } from './Praise'
 
 export default function Settings() {
   const { settings, saveSettings, go, refreshRewards } = useApp()
@@ -67,7 +68,7 @@ export default function Settings() {
         </div>
         <input type="range" min={1} max={6} step={1} value={settings.level}
           onChange={e => saveSettings({ level: Number(e.target.value) })} />
-        <div className="muted small">單字卡和閱讀會包含這個程度以上的單字。Level 1 最多、最完整；覺得太簡單就往右調。文法和考試重點一定會有。</div>
+        <div className="muted small">越左邊，單字越多。</div>
       </div>
 
       <div className="card stack tight">
@@ -96,7 +97,6 @@ export default function Settings() {
 
       <div className="card stack tight">
         <span className="tile-title">更新課程</span>
-        <div className="muted small">匯入老師傳來的單元或獎勵檔案（LINE、AirDrop）。同一個單元匯入新版，會直接更新。</div>
         <div className="row gap">
           <label className="btn grow">
             <Icon name="upload" size={18} /> 匯入檔案
@@ -147,13 +147,14 @@ export default function Settings() {
                 <button className="btn grow danger" disabled={picked.size === 0} onClick={remove}>刪除{picked.size ? `（${picked.size}）` : ''}</button>
               </div>
               {note && <div className="feedback">{note}</div>}
-              <div className="muted small">封存：從首頁、複習和測驗收起來，學習紀錄和連續天數都保留，隨時可以取消封存。刪除：單元和它的學習紀錄一起移除。</div>
+              <div className="muted small">封存會保留學習紀錄；刪除會一起移除。</div>
             </>
           )}
         </div>
       )}
 
-      <div className="muted small center">Joyful Harvest 歡呼收割 · 流淚撒種的，必歡呼收割</div>
+      <VerseLine />
+      <div className="muted small center">Joyful Harvest 歡呼收割</div>
     </div>
   )
 }

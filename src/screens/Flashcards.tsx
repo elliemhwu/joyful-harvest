@@ -11,6 +11,7 @@ import { HARD_PREFIX, rate, Rating, setHard } from '../lib/srs'
 import type { StudyItem } from '../lib/types'
 import { Bar, Icon } from '../ui'
 import ItemDetails from './ItemDetails'
+import { VerseLine } from './Praise'
 
 export interface DeckCard { item: StudyItem; unitId: string }
 
@@ -247,7 +248,7 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
         {header}
         <div className="card center fc-end">
           <Icon name="star" size={32} />
-          <div className="h2">全部 {cards.length} 張都知道了！</div>
+          <div className="h2">太棒了！全部 {cards.length} 張都知道了！</div>
           {deck.round > 1 && <div className="muted small">一共 {deck.round} 輪</div>}
         </div>
         <button className="btn primary" onClick={onDone}>{doneLabel}</button>
@@ -261,12 +262,12 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
       <div className="stack">
         {header}
         <div className="card center fc-end">
-          <div className="h2">這一輪完成了</div>
+          <div className="h2">很好！這一輪完成了</div>
           <div className="fc-tally">
             <span className="pile know">{t.know}</span> 知道了
             <span className="pile learning">{left}</span> 還在學習
           </div>
-          <div className="muted small">再複習還在學習的 {left} 張，直到全部都知道。</div>
+          <VerseLine at="cards" />
         </div>
         <button className="btn primary" onClick={() => { setFlipped(false); setDeck(d => nextRound(d, { shuffle: prefs.shuffle })) }}>
           繼續複習 {left} 張
