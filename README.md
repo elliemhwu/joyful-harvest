@@ -8,8 +8,8 @@ paragraph's grammar points, each explained and then drilled with school-style fo
 閱讀 (the paragraph with tap-to-explain help) and 檢測 (a self-check). The tutor sets each unit's
 type, 課文 or 課外閱讀.
 
-The home screen has three pages, by when she needs them: 今天 (每日單字, 每日文法, 每日快讀), 課程 (one line per unit;
-each opens its own page with the paragraphs, 直接挑戰, 整篇閱讀測驗, 考試重點 and 生難字) and 考前 (單字總複習,
+The home screen has three pages, by when she needs them: 每天 (每日單字, 每日文法, 每日快讀), 課程 (one line per unit;
+each opens its own page with the paragraphs, 直接挑戰, 整篇閱讀測驗, 考試重點 and 生難字) and 測驗 (單字總複習,
 文法總複習, 模擬小考):
 - 每日單字: about 12 cards from every unit, 課文 and 課外閱讀 (official words and words from her level up,
   names left out). Due cards come first, then 生難字, then words not seen yet, then the rest at random.

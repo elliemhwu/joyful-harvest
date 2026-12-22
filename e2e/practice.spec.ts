@@ -19,14 +19,14 @@ async function importLesson(page: Page) {
   await expect(page.getByRole('button', { name: '課程', exact: true })).toBeVisible()
 }
 
-test('home: 今天, 課程 and 考前; a unit is one line that opens its own page, and back returns to the list', async ({ page }) => {
+test('home: 每天, 課程 and 測驗; a unit is one line that opens its own page, and back returns to the list', async ({ page }) => {
   await importLesson(page)
   const button = (name: string | RegExp) => page.getByRole('button', { name })
   await expect(button(/每日單字/)).toBeVisible()
   await expect(button(/每日文法/)).toBeVisible()
   await expect(button(/模擬小考|Test Garden/)).toHaveCount(0)
 
-  await page.getByRole('button', { name: '考前', exact: true }).click()
+  await page.getByRole('button', { name: '測驗', exact: true }).click()
   for (const name of [/單字總複習/, /文法總複習/, /模擬小考/]) await expect(button(name)).toBeVisible()
 
   await openUnit(page)
@@ -86,7 +86,7 @@ test('閱讀練習: answer first, then read, then the key words and grammar', as
 
 test('模擬小考: untimed paper, hand in, scores by section', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: '考前', exact: true }).click()
+  await page.getByRole('button', { name: '測驗', exact: true }).click()
   await page.getByRole('button', { name: /模擬小考/ }).click()
   await page.getByRole('button', { name: '不計時' }).click()
   await page.getByRole('button', { name: /開始考試/ }).click()
@@ -103,7 +103,7 @@ test('模擬小考: untimed paper, hand in, scores by section', async ({ page })
 
 test('模擬小考: timed paper shows the clock', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: '考前', exact: true }).click()
+  await page.getByRole('button', { name: '測驗', exact: true }).click()
   await page.getByRole('button', { name: /模擬小考/ }).click()
   await page.getByRole('button', { name: /開始考試/ }).click()
   await expect(page.locator('.timer')).toContainText(/19:5\d|20:00/)
@@ -279,7 +279,7 @@ test('每日快讀: a finished paragraph read three times, with speeds and quest
   await page.locator('.overlay').click({ position: { x: 5, y: 5 } })
   await page.getByRole('button', { name: '回這一篇' }).click()
   await page.getByRole('button', { name: '返回' }).click()
-  await page.getByRole('button', { name: '今天', exact: true }).click()
+  await page.getByRole('button', { name: '每天', exact: true }).click()
 
   await page.getByRole('button', { name: /每日快讀/ }).click()
   const read = async (seconds: number) => {

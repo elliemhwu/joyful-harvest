@@ -11,16 +11,16 @@ import { Bar, CategoryIcon, Icon } from '../ui'
 import { PraiseLines, VerseLine } from './Praise'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'today', label: '今天', icon: 'sun' },
+  { id: 'today', label: '每天', icon: 'sun' },
   { id: 'units', label: '課程', icon: 'book' },
-  { id: 'tests', label: '考前', icon: 'clock' },
+  { id: 'tests', label: '測驗', icon: 'clock' },
 ]
 
 /** Which list 課程 shows and how far down she was, kept while she is inside a unit. */
 let shownCategory: UnitCategory = 'textbook'
 let unitsScroll = 0
 
-/** Three pages by when she needs them: 今天 (daily practice), 課程 (the lessons), 考前 (review before a test). */
+/** Three pages by when she needs them: 每天 (daily practice), 課程 (the lessons), 測驗 (review before a test). */
 export default function Home({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const { go } = useApp()
   const units = useLiveQuery(() => activeUnits().then(sortUnits))
@@ -118,7 +118,7 @@ function Tests() {
   const { go } = useApp()
   return (
     <>
-      <Header title="考前" />
+      <Header title="測驗" />
       <VerseLine at="tests" />
       <BigRow icon="flag" title="單字總複習" onClick={() => go({ name: 'exam' })} />
       <BigRow icon="pencil" title="文法總複習" onClick={() => go({ name: 'grammarReview' })} />
