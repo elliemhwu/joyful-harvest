@@ -1,61 +1,30 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useApp } from '../App'
-import { activeUnits, getKv, readingKey as bestKey, setKv, type ChallengeBest as Best } from '../lib/db'
-import { categoryOf, paragraphName, sortUnits } from '../lib/content'
+import { db, getKv, readingKey as bestKey, setKv, type ChallengeBest as Best } from '../lib/db'
+import { categoryOf, paragraphName } from '../lib/content'
 import { readingPaper } from '../lib/practice'
 import type { Unit } from '../lib/types'
-import { CategoryIcon, Icon, TopBar } from '../ui'
+import { Icon, TopBar } from '../ui'
 import Flashcards from './Flashcards'
 import { GrammarPractice } from './Grammar'
 import { Paper } from './MockExam'
-import Done, { VerseLine } from './Praise'
+import Done from './Praise'
 import ReadView from './ReadView'
 
 type Step = { name: 'test' } | { name: 'read'; index: number } | { name: 'words' } | { name: 'grammar' } | { name: 'done' }
 
 /**
- * 閱讀練習: answer a magazine article's exam questions first, then study it in the reading view,
- * then review its key words and grammar. With `only`, it opens that article straight away (from its card at home).
+ * 整篇閱讀測驗: answer a whole text's exam questions first, then study it in the reading view,
+ * then review its key words and grammar. Opened from the unit's page.
  */
-export default function ReadingPractice({ only }: { only?: string }) {
+export default function ReadingPractice({ unitId }: { unitId: string }) {
   const { go } = useApp()
-  const units = useLiveQuery(() => activeUnits().then(us => sortUnits(us).filter(u => (u.data.reading?.length ?? 0) > 0)
-    .sort((a, b) => Number(categoryOf(a.data) === 'textbook') - Number(categoryOf(b.data) === 'textbook'))))
-  const best = useLiveQuery(async () => new Map(await Promise.all((units ?? []).map(async u =>
-    [u.id, await getKv<Best | null>(bestKey(u.id), null)] as const))), [units])
-  const [unitId, setUnitId] = useState<string | null>(only ?? null)
-
-  if (!units) return null
-  const unit = units.find(u => u.id === unitId)?.data
-  if (unit) return <Practice unit={unit} home={!!only}
-    onExit={() => (only ? go({ name: 'home' }) : setUnitId(null))} />
-
-  return (
-    <div className="stack">
-      <TopBar onBack={() => go({ name: 'home' })} title="閱讀練習" />
-      {units.length === 0 && <div className="card center"><Icon name="article" size={32} /><div>還沒有附閱讀測驗的文章。</div></div>}
-      <div className="card list">
-        {units.map(u => {
-          const b = best?.get(u.id)
-          return (
-            <button key={u.id} className="list-row link-row" onClick={() => setUnitId(u.id)}>
-              <CategoryIcon category={categoryOf(u.data)} />
-              <span className="grow">
-                <span className="tile-title">{u.data.title}</span>
-                <span className="muted small"> · {u.data.reading!.length} 題</span>
-              </span>
-              <span className="muted small nowrap">{b ? `最佳 ${b.best}/${b.total}` : '還沒做'}</span>
-            </button>
-          )
-        })}
-      </div>
-      <VerseLine at="reading" />
-    </div>
-  )
+  const unit = useLiveQuery(() => db.units.get(unitId), [unitId])?.data
+  return unit ? <Practice unit={unit} onExit={() => go({ name: 'unit', unitId })} /> : null
 }
 
-function Practice({ unit, home, onExit }: { unit: Unit; home: boolean; onExit: () => void }) {
+function Practice({ unit, onExit }: { unit: Unit; onExit: () => void }) {
   const [step, setStep] = useState<Step>({ name: 'test' })
   const paper = useMemo(() => readingPaper(unit), [unit])
   const words = useMemo(() => unit.items.filter(i => i.official).map(item => ({ item, unitId: unit.id })), [unit])
@@ -69,7 +38,7 @@ function Practice({ unit, home, onExit }: { unit: Unit; home: boolean; onExit: (
 
   if (step.name === 'test') {
     return (
-      <Paper paper={paper} minutes={null} onExit={onExit} title="閱讀練習" onHandIn={saveScore}
+      <Paper paper={paper} minutes={null} onExit={onExit} title="整篇閱讀測驗" onHandIn={saveScore}
         after={<button className="btn primary" onClick={() => setStep({ name: 'read', index: 0 })}>
           <Icon name="book" size={18} /> 進入閱讀學習
         </button>} />
@@ -109,7 +78,7 @@ function Practice({ unit, home, onExit }: { unit: Unit; home: boolean; onExit: (
       {step.name === 'grammar' && <GrammarPractice points={points} onDone={() => setStep({ name: 'done' })} />}
       {step.name === 'done' && (
         <Done title="你好棒！完成了這一篇的學習！">
-          <button className="btn primary" onClick={onExit}>{home ? '回首頁' : '回閱讀練習'}</button>
+          <button className="btn primary" onClick={onExit}>{categoryOf(unit) === 'magazine' ? '回這一篇' : '回這一課'}</button>
         </Done>
       )}
     </div>

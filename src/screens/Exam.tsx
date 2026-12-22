@@ -28,7 +28,7 @@ export default function Exam({ unitId }: { unitId?: string }) {
     const unit = units.find(u => u.id === unitId)?.data
     if (!unit) return null
     return (
-      <UnitDeck cards={officialItems(unit).map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
+      <UnitDeck cards={officialItems(unit).map(item => ({ item, unitId }))} onBack={() => go({ name: 'unit', unitId })}
         title={`${unit.title} · 考試重點`} doneText="你好棒！複習完整個單元了！" />
     )
   }
@@ -56,7 +56,7 @@ export default function Exam({ unitId }: { unitId?: string }) {
 
   return (
     <div className="stack">
-      <TopBar onBack={() => go({ name: 'home' })} title="單字總複習 Exam review" />
+      <TopBar onBack={() => go({ name: 'home' })} title="單字總複習" />
       <UnitPicker units={units} picked={picked} setPicked={setPicked} count={u => `${officialWords(u).length} 項`} />
       <button className="btn primary" disabled={picked.size === 0} onClick={start}>
         開始總複習（{picked.size} 個單元 · {total} 項）
@@ -87,7 +87,7 @@ export function HardReview({ unitId }: { unitId: string }) {
 
   if (!data) return null
   return (
-    <UnitDeck cards={data.items.map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
+    <UnitDeck cards={data.items.map(item => ({ item, unitId }))} onBack={() => go({ name: 'unit', unitId })}
       title={`${data.unit.title} · 生難字複習`}
       doneText={data.items.length ? `你好棒！還剩 ${data.items.length} 個生難字！` : '太棒了！生難字都記住了！'}
       empty={<>

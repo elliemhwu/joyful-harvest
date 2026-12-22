@@ -4,12 +4,17 @@ import { fileURLToPath } from 'node:url'
 const FIXTURE = fileURLToPath(new URL('./fixtures/lesson.json', import.meta.url))
 
 // Card order in the fixture: seed, harvest, take care of sb/sth, will + V.
+/** 課程 → the lesson's page. */
+async function openUnit(page: Page, title = 'Test Garden') {
+  await page.getByRole('button', { name: '課程', exact: true }).click()
+  await page.getByRole('button', { name: new RegExp(title) }).click()
+}
 async function importLesson(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: '前往設定' }).click()
   await page.locator('input[type=file]').setInputFiles(FIXTURE)
   await page.getByRole('button', { name: '返回' }).click()
-  await expect(page.getByText('Test Garden 測試花園')).toBeVisible()
+  await expect(page.getByRole('button', { name: '課程', exact: true })).toBeVisible()
 }
 
 const front = (page: Page) => page.locator('.fc-face.front .fc-body')
@@ -33,6 +38,7 @@ async function swipe(page: Page, dir: 'right' | 'left') {
 
 test('a paragraph: flip, swipe, undo, repeat 還在學習 until known, then read and earn the reward', async ({ page }) => {
   await importLesson(page)
+  await openUnit(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
 
   // English on the front; a tap flips to the meaning. Grammar has its own step, so 3 cards.
@@ -84,12 +90,14 @@ test('a paragraph: flip, swipe, undo, repeat 還在學習 until known, then read
 
   await page.getByRole('button', { name: '看我的獎勵' }).click()
   await page.getByRole('button', { name: '返回' }).click()
+  await openUnit(page)
   // harvest was missed once, so it is on the unit's 生難字 pile.
   await expect(page.getByRole('button', { name: /生難字 1/ })).toBeVisible()
 })
 
 test('☆ puts a card on 生難字, and 生難字 review uses the same flashcards', async ({ page }) => {
   await importLesson(page)
+  await openUnit(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
   const star = page.getByRole('button', { name: '生難字（加星號）' }).first()
   await star.click()
@@ -105,6 +113,7 @@ test('☆ puts a card on 生難字, and 生難字 review uses the same flashcard
 
 test('settings: 中文 on the front', async ({ page }) => {
   await importLesson(page)
+  await openUnit(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '單字卡設定' }).click()
   await page.getByRole('radio', { name: '中文' }).click()
@@ -115,6 +124,7 @@ test('settings: 中文 on the front', async ({ page }) => {
 
 test('auto-play flips each card and moves on without sorting it', async ({ page }) => {
   await importLesson(page)
+  await openUnit(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '自動播放' }).click()
   await expect(page.locator('.fc-inner')).toHaveClass(/flipped/, { timeout: 4000 })
@@ -126,6 +136,7 @@ test('auto-play flips each card and moves on without sorting it', async ({ page 
 
 test('考試重點 review uses the same flashcards', async ({ page }) => {
   await importLesson(page)
+  await openUnit(page)
   await page.getByRole('button', { name: /考試重點 2/ }).click()
   await page.getByRole('button', { name: /開始複習（2 張）/ }).click()
   await expect(count(page)).toHaveText('1 / 2')
@@ -145,6 +156,7 @@ test('reads just the term aloud: on each new card, and from 🔊', async ({ page
     (window as unknown as { said: { text: string; volume: number }[] }).said.filter(s => s.volume !== 0).map(s => s.text))
 
   await importLesson(page)
+  await openUnit(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
   // The first tap unlocks speech with a silent utterance (needed on iPhone).
   expect(await page.evaluate(() => (window as unknown as { said: { volume: number }[] }).said.some(s => s.volume === 0))).toBe(true)
@@ -161,6 +173,7 @@ test('reads just the term aloud: on each new card, and from 🔊', async ({ page
 
 test('單字 and 文法 can be skipped: any step in any order', async ({ page }) => {
   await importLesson(page)
+  await openUnit(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '跳過單字卡 →' }).click()
   await expect(page.getByRole('button', { name: '練習 2 題' })).toBeVisible()

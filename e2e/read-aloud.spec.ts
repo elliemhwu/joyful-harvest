@@ -39,12 +39,18 @@ async function openReading(page: Page) {
   await page.getByRole('button', { name: '前往設定' }).click()
   await page.locator('input[type=file]').setInputFiles(FIXTURE)
   await page.getByRole('button', { name: '返回' }).click()
+  await openUnit(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
   await page.getByRole('button', { name: '閱讀', exact: true }).click()
 }
 
 const bar = (page: Page) => page.getByRole('group', { name: '聽整段' })
 
+/** 課程 → the lesson's page. */
+async function openUnit(page: Page, title = 'Test Garden') {
+  await page.getByRole('button', { name: '課程', exact: true }).click()
+  await page.getByRole('button', { name: new RegExp(title) }).click()
+}
 test('聽整段 plays sentence by sentence, pauses, resumes, stops, and changes speed', async ({ page }) => {
   await recordSpeech(page)
   await openReading(page)
@@ -92,7 +98,7 @@ test('leaving the page stops reading', async ({ page }) => {
   const cancels = await page.evaluate(() => (window as unknown as Win).cancels)
 
   await page.getByRole('button', { name: '返回' }).click()
-  await expect(page.getByText('Test Garden 測試花園')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Paragraph 1' })).toBeVisible()
   expect(await page.evaluate(() => (window as unknown as Win).cancels)).toBeGreaterThan(cancels)
   // Nothing more is read after leaving, even if the old sentence reports that it ended.
   const count = (await said(page)).length

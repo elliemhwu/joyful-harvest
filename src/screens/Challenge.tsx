@@ -23,7 +23,7 @@ export default function Challenge({ unitId }: { unitId: string }) {
   const paper = useMemo(() => (unit ? challengePaper(unit) : null), [unit?.id, round])
 
   if (!unit || !paper) return null
-  const back = () => go({ name: 'home' })
+  const back = () => go({ name: 'unit', unitId })
 
   const handIn = async (score: number, total: number, answers: Record<number, number>) => {
     const wrong = new Set(paper.flatMap(s => s.questions).filter(q => q.drill && answers[q.n] !== q.answer).map(q => q.drill!.grammarId))

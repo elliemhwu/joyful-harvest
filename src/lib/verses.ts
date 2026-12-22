@@ -24,7 +24,7 @@ export const VERSES: Verse[] = [
   { text: '我的恩典夠你用的，因為我的能力是在人的軟弱上顯得完全。', ref: '哥林多後書 12:9' },
 ]
 
-const PLACES = ['home', 'cards', 'exam', 'grammar', 'reading', 'mock', 'result', 'hard', 'rewards', 'empty'] as const
+const PLACES = ['home', 'cards', 'exam', 'grammar', 'unit', 'tests', 'mock', 'result', 'hard', 'rewards', 'empty'] as const
 export type VersePlace = typeof PLACES[number]
 
 /** Changes every day, and differs from place to place on the same day. */

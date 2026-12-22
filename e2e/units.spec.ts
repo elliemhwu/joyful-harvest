@@ -29,6 +29,7 @@ test('我的單元: edit, archive and restore several units, then delete them', 
   await main.getByRole('button', { name: '取消封存（1）' }).click()
   await main.getByRole('button', { name: '完成' }).click()
   await page.getByRole('button', { name: '返回' }).click()
+  await page.getByRole('button', { name: '課程', exact: true }).click()
   await expect(main.getByText('Quiz Garden', { exact: true })).toBeVisible()
   await expect(main.getByText('Test Garden', { exact: true })).toHaveCount(0)
 

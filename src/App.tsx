@@ -6,6 +6,7 @@ import { applyTheme } from './lib/themes'
 import type { Reward } from './lib/types'
 import { Icon } from './ui'
 import Home from './screens/Home'
+import UnitPage from './screens/UnitPage'
 import Session from './screens/Session'
 import Exam, { HardReview } from './screens/Exam'
 import Rewards from './screens/Rewards'
@@ -16,13 +17,17 @@ import Challenge from './screens/Challenge'
 import MockExam from './screens/MockExam'
 import ReadingPractice from './screens/ReadingPractice'
 
+/** The three pages of the home screen. */
+export type Tab = 'today' | 'units' | 'tests'
+
 export type Route =
   | { name: 'home' }
+  | { name: 'unit'; unitId: string }
   | { name: 'session'; unitId: string; paragraphId: string; step?: 'read' }
   | { name: 'dailyWords' }
   | { name: 'dailyGrammar' }
   | { name: 'grammarReview' }
-  | { name: 'reading'; unitId?: string }
+  | { name: 'reading'; unitId: string }
   | { name: 'mock' }
   | { name: 'challenge'; unitId: string }
   | { name: 'exam'; unitId?: string }
@@ -43,6 +48,7 @@ export const useApp = () => useContext(Ctx)
 
 export default function App() {
   const [route, setRoute] = useState<Route>({ name: 'home' })
+  const [tab, setTab] = useState<Tab>('today')
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [celebrate, setCelebrate] = useState<Reward[]>([])
 
@@ -57,7 +63,7 @@ export default function App() {
     refreshRewards()
   }, [refreshRewards])
 
-  const studying = !['home', 'settings', 'rewards'].includes(route.name)
+  const studying = !['home', 'unit', 'settings', 'rewards'].includes(route.name)
   useEffect(() => (studying ? trackStudyTime() : undefined), [studying])
 
   const saveSettings = async (patch: Partial<Settings>) => {
@@ -67,17 +73,22 @@ export default function App() {
     if (patch.theme) applyTheme(patch.theme)
   }
 
-  const go = (r: Route) => { setRoute(r); window.scrollTo(0, 0) }
+  const go = (r: Route) => {
+    if (r.name === 'unit') setTab('units')
+    setRoute(r)
+    window.scrollTo(0, 0)
+  }
 
   return (
     <Ctx.Provider value={{ settings, saveSettings, go, refreshRewards }}>
       <main className="app">
-        {route.name === 'home' && <Home />}
+        {route.name === 'home' && <Home tab={tab} setTab={setTab} />}
+        {route.name === 'unit' && <UnitPage unitId={route.unitId} />}
         {route.name === 'session' && <Session unitId={route.unitId} paragraphId={route.paragraphId} start={route.step} />}
         {route.name === 'dailyWords' && <DailyWords />}
         {route.name === 'dailyGrammar' && <DailyGrammar />}
         {route.name === 'grammarReview' && <GrammarReview />}
-        {route.name === 'reading' && <ReadingPractice only={route.unitId} />}
+        {route.name === 'reading' && <ReadingPractice unitId={route.unitId} />}
         {route.name === 'mock' && <MockExam />}
         {route.name === 'challenge' && <Challenge key={route.unitId} unitId={route.unitId} />}
         {route.name === 'exam' && <Exam unitId={route.unitId} />}

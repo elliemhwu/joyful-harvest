@@ -76,7 +76,7 @@ export default function Session({ unitId, paragraphId, start }: { unitId: string
 
   return (
     <div className="stack">
-      <TopBar onBack={() => go({ name: 'home' })} title={`${unit.title} · ${paragraphName(paragraph, index)}`} />
+      <TopBar onBack={() => go({ name: 'unit', unitId })} title={`${unit.title} · ${paragraphName(paragraph, index)}`} />
       {step !== 'done' && (
         <div className="steps">
           {steps.map(s => s === 'check' || s === step
@@ -106,7 +106,7 @@ export default function Session({ unitId, paragraphId, start }: { unitId: string
           {magazine && index === unit.paragraphs.length - 1 && (unit.reading?.length ?? 0) > 0 && (
             <button className="btn" onClick={() => go({ name: 'reading', unitId })}><Icon name="article" size={18} /> 整篇閱讀測驗</button>
           )}
-          <button className="btn primary" onClick={() => go({ name: 'home' })}>回首頁</button>
+          <button className="btn primary" onClick={() => go({ name: 'unit', unitId })}>{magazine ? '回這一篇' : '回這一課'}</button>
         </Done>
       )}
     </div>

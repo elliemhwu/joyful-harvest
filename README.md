@@ -5,10 +5,12 @@
 An offline-first English study PWA. Each unit's day is one paragraph in four steps, in any order
 except that 檢測 comes after reading: 單字 (flashcards of the paragraph's words and phrases), 文法 (the
 paragraph's grammar points, each explained and then drilled with school-style four-option questions),
-閱讀 (the paragraph with tap-to-explain help) and 檢測 (a self-check). On the home screen 課文 units come
-first, then 課外閱讀; the tutor sets each unit's type.
+閱讀 (the paragraph with tap-to-explain help) and 檢測 (a self-check). The tutor sets each unit's
+type, 課文 or 課外閱讀.
 
-The home screen has six practices:
+The home screen has three pages, by when she needs them: 今天 (每日單字, 每日文法), 課程 (one line per unit;
+each opens its own page with the paragraphs, 直接挑戰, 整篇閱讀測驗, 考試重點 and 生難字) and 考前 (單字總複習,
+文法總複習, 模擬小考):
 - 每日單字: about 12 cards from every unit, 課文 and 課外閱讀 (official words and words from her level up,
   names left out). Due cards come first, then 生難字, then words not seen yet, then the rest at random.
 - 每日文法: about 12 grammar drills from every unit, at most two per point. Drills missed last time come
@@ -16,8 +18,8 @@ The home screen has six practices:
 - 單字總複習: tick 課文 units and review all their official words and phrases at once.
 - 文法總複習: tick 課文 units and go through their grammar points: explanation, then drills.
 - 課外閱讀 sections start with 閱讀 → 檢測, then 單字 → 文法; she can then read and be tested again. The
-  card at home and the last section also open 整篇閱讀測驗 (the same as 閱讀練習 for that article).
-- 閱讀練習: an article with reading questions (課外閱讀 first). Answer them like a test, hand in and see
+  last section also opens 整篇閱讀測驗.
+- 整篇閱讀測驗: on the page of any unit with reading questions. Answer them like a test, hand in and see
   every answer explained, then read the article in the reading view, then review its key words and grammar.
   The best score is kept.
 - 模擬小考: a paper in the 段考's sections — 字彙題, 文法選擇, 綜合測驗 (passages with 5 blanks each),
@@ -118,7 +120,7 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
 - `cards` per paragraph = the card order for that section's 單字 step.
 - `flow` is `"learn"` (default: learn first — 單字 → 文法 → 閱讀 → 檢測 — so the questions go smoothly) or
   `"challenge"` (直接挑戰: the unit's grammar drills and reading questions first, as a challenge, then back to
-  learn the grammar she missed and read the text). Challenge units are listed after the others; their home card has a 直接挑戰 button with the best score.
+  learn the grammar she missed and read the text). Challenge units are listed after the others; their page has a 直接挑戰 button with the best score.
 - `category` is `"textbook"` (課文, default) or `"magazine"` (課外閱讀). A magazine article that runs over several
   days is one unit; each paragraph can carry a `label` with its date (`"10.13"`).
 - `questions` per paragraph is a bank of 10; each session quizzes 3 picked at random.
@@ -126,7 +128,7 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
   The prompt has a `___` blank, there are exactly 4 options and `answer` is the right option's index.
   They feed the 文法 step, 每日文法, 文法總複習 and 模擬小考's 文法選擇.
 - `reading` per unit: reading-comprehension questions on the whole text, in the same shape without the blank
-  (best title, details, NOT, inference, a word in context, purpose, reference). They feed 閱讀練習 and
+  (best title, details, NOT, inference, a word in context, purpose, reference). They feed 整篇閱讀測驗 and
   模擬小考's 閱讀測驗. The import validation flags questions without 4 different options or a valid answer.
 
 ### Rewards
