@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App'
 import { db } from '../lib/db'
 import { isHighlighted, itemMap, itemTitle, termSpeech } from '../lib/content'
@@ -40,12 +40,35 @@ export default function ReadView({ unit, paragraph, onDone }: {
   const { settings } = useApp()
   const items = useMemo(() => itemMap(unit), [unit])
   const known = useLiveQuery(() => db.known.toArray().then(r => new Set(r.map(k => k.itemId))), [], new Set<string>())
-  const [selected, setSelected] = useState<{ item: StudyItem; sentenceId: string } | null>(null)
+  const [selected, setSelected] = useState<{ item: StudyItem; sentenceId: string; here: StudyItem[] } | null>(null)
+  const selectedWord = selected?.here
   const [showZh, setShowZh] = useState<Set<string>>(new Set())
   const [allZh, setAllZh] = useState(false)
   const [taps, setTaps] = useState(0)
   const texts = useMemo(() => paragraph.sentences.map(s => s.text), [paragraph])
   const player = useReadAloud(texts)
+  const card = useRef<HTMLDivElement>(null)
+  const tapped = useRef<HTMLElement | null>(null)
+
+  // A tap anywhere but the card closes it; a tap on another word switches to that word instead.
+  useEffect(() => {
+    if (!selected) return
+    const close = (e: MouseEvent) => {
+      const path = e.composedPath()
+      if (card.current && path.includes(card.current)) return
+      if (path.some(n => n instanceof HTMLElement && n.dataset.word !== undefined)) return
+      setSelected(null)
+    }
+    document.addEventListener('click', close)
+    return () => document.removeEventListener('click', close)
+  }, [selected])
+
+  // If the card would cover the word she tapped, move the text up just enough.
+  useEffect(() => {
+    if (!selectedWord || !card.current || !tapped.current) return
+    const over = tapped.current.getBoundingClientRect().bottom + 16 - card.current.getBoundingClientRect().top
+    if (over > 0) window.scrollBy({ top: over, behavior: 'smooth' })
+  }, [selectedWord])
 
   const toggleZh = (id: string) => setShowZh(prev => {
     const next = new Set(prev)
@@ -80,11 +103,13 @@ export default function ReadView({ unit, paragraph, onDone }: {
               }).join(' ')
               const active = selected && seg.covering.some(r => r.ref === selected.item.id)
               return (
-                <span key={i} role="button" tabIndex={0} className={`${cls}${active ? ' hl-active' : ''}`}
-                  onClick={() => {
-                    const item = items.get(seg.covering[0].ref)
-                    if (!item) return
-                    setSelected({ item, sentenceId: s.id })
+                <span key={i} role="button" tabIndex={0} data-word className={`${cls}${active ? ' hl-active' : ''}`}
+                  onClick={e => {
+                    // A word inside a phrase or pattern belongs to both: open the word, offer the others.
+                    const here = [...new Set(seg.covering.map(r => items.get(r.ref)).filter(x => !!x))]
+                    if (!here.length) return
+                    tapped.current = e.currentTarget
+                    setSelected({ item: here[0], sentenceId: s.id, here })
                     setTaps(t => t + 1)
                   }}>
                   {seg.text}
@@ -97,15 +122,32 @@ export default function ReadView({ unit, paragraph, onDone }: {
         ))}
       </div>
 
+      {/* The word card takes the player's place while it is open; playback carries on. */}
+      {!selected && <ReadAloudBar player={player} total={paragraph.sentences.length} />}
+      <button className="btn ghost" onClick={() => setAllZh(v => !v)}>{allZh ? '隱藏中文' : '全部中文'}</button>
+      <button className="btn primary" onClick={() => onDone(taps)}>我讀完了 I'm done reading</button>
+
+      {selected && <div className="word-card-space" />}
       {selected && (
-        <div className="card popup">
+        <div ref={card} className="card word-card" role="dialog" aria-label="單字說明">
           <div className="row">
             <span className="h2">{itemTitle(selected.item)}</span>
-            <button className="icon-btn" aria-label="發音"
-              onClick={() => speak(selected.item.kind === 'grammar' ? selected.item.examples?.[0] ?? '' : termSpeech(selected.item.text))}>
-              <Icon name="volume" />
-            </button>
+            <span className="row nowrap">
+              <button className="icon-btn" aria-label="發音"
+                onClick={() => speak(selected.item.kind === 'grammar' ? selected.item.examples?.[0] ?? '' : termSpeech(selected.item.text))}>
+                <Icon name="volume" />
+              </button>
+              <button className="icon-btn" aria-label="關閉" onClick={() => setSelected(null)}>✕</button>
+            </span>
           </div>
+          {selected.here.length > 1 && (
+            <div className="also" role="group" aria-label="同一處的單字、片語和文法">
+              {selected.here.map(i => (
+                <button key={i.id} className={i.id === selected.item.id ? 'chip on' : 'chip'} aria-pressed={i.id === selected.item.id}
+                  onClick={() => setSelected({ ...selected, item: i })}>{itemTitle(i)}</button>
+              ))}
+            </div>
+          )}
           <div className="popup-details">
             <ItemDetails item={selected.item} examples={selected.item.kind === 'grammar'} />
           </div>
@@ -119,10 +161,6 @@ export default function ReadView({ unit, paragraph, onDone }: {
           </div>
         </div>
       )}
-
-      <ReadAloudBar player={player} total={paragraph.sentences.length} />
-      <button className="btn ghost" onClick={() => setAllZh(v => !v)}>{allZh ? '隱藏中文' : '全部中文'}</button>
-      <button className="btn primary" onClick={() => onDone(taps)}>我讀完了 I'm done reading</button>
     </div>
   )
 }

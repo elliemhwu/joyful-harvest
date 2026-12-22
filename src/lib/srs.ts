@@ -34,7 +34,7 @@ export function hardItems(unitId: string) {
   return getKv<string[]>(HARD_PREFIX + unitId, [])
 }
 
-/** The ☆ on a flashcard: puts a card on (or takes it off) its unit's 有點難 pile. */
+/** The ☆ on a flashcard: puts a card on (or takes it off) its unit's 生難字 pile. */
 export async function setHard(unitId: string, itemId: string, on: boolean) {
   const ids = await hardItems(unitId)
   const has = ids.includes(itemId)

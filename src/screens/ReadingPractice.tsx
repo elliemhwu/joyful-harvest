@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useApp } from '../App'
-import { activeUnits, getKv, setKv } from '../lib/db'
+import { activeUnits, getKv, readingKey as bestKey, setKv, type ChallengeBest as Best } from '../lib/db'
 import { categoryOf, paragraphName, sortUnits } from '../lib/content'
 import { readingPaper } from '../lib/practice'
 import type { Unit } from '../lib/types'
@@ -11,26 +11,24 @@ import { GrammarPractice } from './Grammar'
 import { Paper } from './MockExam'
 import ReadView from './ReadView'
 
-interface Best { best: number; total: number }
-const bestKey = (unitId: string) => `reading:${unitId}`
-
 type Step = { name: 'test' } | { name: 'read'; index: number } | { name: 'words' } | { name: 'grammar' } | { name: 'done' }
 
 /**
  * 閱讀練習: answer a magazine article's exam questions first, then study it in the reading view,
- * then review its key words and grammar.
+ * then review its key words and grammar. With `only`, it opens that article straight away (from its card at home).
  */
-export default function ReadingPractice() {
+export default function ReadingPractice({ only }: { only?: string }) {
   const { go } = useApp()
   const units = useLiveQuery(() => activeUnits().then(us => sortUnits(us).filter(u => (u.data.reading?.length ?? 0) > 0)
     .sort((a, b) => Number(categoryOf(a.data) === 'textbook') - Number(categoryOf(b.data) === 'textbook'))))
   const best = useLiveQuery(async () => new Map(await Promise.all((units ?? []).map(async u =>
     [u.id, await getKv<Best | null>(bestKey(u.id), null)] as const))), [units])
-  const [unitId, setUnitId] = useState<string | null>(null)
+  const [unitId, setUnitId] = useState<string | null>(only ?? null)
 
   if (!units) return null
   const unit = units.find(u => u.id === unitId)?.data
-  if (unit) return <Practice unit={unit} onExit={() => setUnitId(null)} />
+  if (unit) return <Practice unit={unit} home={!!only}
+    onExit={() => (only ? go({ name: 'home' }) : setUnitId(null))} />
 
   return (
     <div className="stack">
@@ -56,7 +54,7 @@ export default function ReadingPractice() {
   )
 }
 
-function Practice({ unit, onExit }: { unit: Unit; onExit: () => void }) {
+function Practice({ unit, home, onExit }: { unit: Unit; home: boolean; onExit: () => void }) {
   const [step, setStep] = useState<Step>({ name: 'test' })
   const paper = useMemo(() => readingPaper(unit), [unit])
   const words = useMemo(() => unit.items.filter(i => i.official).map(item => ({ item, unitId: unit.id })), [unit])
@@ -112,7 +110,7 @@ function Practice({ unit, onExit }: { unit: Unit; onExit: () => void }) {
         <div className="card center done">
           <span className="big-stamp"><Icon name="leaf" size={40} /></span>
           <div className="h2">這篇讀完了！</div>
-          <button className="btn primary" onClick={onExit}>回閱讀練習</button>
+          <button className="btn primary" onClick={onExit}>{home ? '回首頁' : '回閱讀練習'}</button>
         </div>
       )}
     </div>

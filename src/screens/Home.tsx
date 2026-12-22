@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useApp } from '../App'
-import { activeUnits, challengeKey, dailyDone, db, getKv, getRewardsConfig, type ChallengeBest } from '../lib/db'
+import { activeUnits, challengeKey, dailyDone, db, getKv, getRewardsConfig, readingKey, type ChallengeBest } from '../lib/db'
 import { categoryOf, isChallenge, officialItems, paragraphName, sortUnits } from '../lib/content'
 import { getStats, goalProgress } from '../lib/progress'
 import { dueCards, HARD_PREFIX } from '../lib/srs'
@@ -14,6 +14,8 @@ export default function Home() {
   const archived = useLiveQuery(() => db.units.filter(u => !!u.archivedAt).count())
   const dueCount = useLiveQuery(() => dueCards().then(c => c.length))
   const stats = useLiveQuery(getStats)
+  const articleBest = useLiveQuery(async () => new Map(await Promise.all((units ?? [])
+    .map(async u => [u.id, await getKv<ChallengeBest | null>(readingKey(u.id), null)] as const))), [units])
   const best = useLiveQuery(async () => new Map(await Promise.all((units ?? []).filter(u => isChallenge(u.data))
     .map(async u => [u.id, await getKv<ChallengeBest | null>(challengeKey(u.id), null)] as const))), [units])
   const daily = useLiveQuery(async () => ({ words: await dailyDone('words'), grammar: await dailyDone('grammar') }))
@@ -130,12 +132,17 @@ export default function Home() {
                   </button>
                 ))}
               </div>
+              {g.category === 'magazine' && (u.data.reading?.length ?? 0) > 0 && (
+                <button className="btn small-btn" onClick={() => go({ name: 'reading', unitId: u.id })}>
+                  <Icon name="article" size={16} /> 整篇閱讀測驗{articleBest?.get(u.id) ? ` · 最佳 ${articleBest.get(u.id)!.best}/${articleBest.get(u.id)!.total}` : ''}
+                </button>
+              )}
               <div className="row gap">
                 <button className="btn small-btn grow" onClick={() => go({ name: 'exam', unitId: u.id })}>
-                  <Icon name="flag" size={16} /> 官方重點 {officialItems(u.data).length}
+                  <Icon name="flag" size={16} /> 考試重點 {officialItems(u.data).length}
                 </button>
                 <button className="btn small-btn grow" onClick={() => go({ name: 'hard', unitId: u.id })}>
-                  <Icon name="refresh" size={16} /> 有點難 {hard?.get(u.id) ?? 0}
+                  <Icon name="refresh" size={16} /> 生難字 {hard?.get(u.id) ?? 0}
                 </button>
               </div>
             </div>

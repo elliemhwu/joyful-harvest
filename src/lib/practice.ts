@@ -1,3 +1,4 @@
+import { isHardFor } from './content'
 import { isName, makeQuestion, quizPool, shuffle, type Line, type Part, type Src } from './quiz'
 import type { ExamQuestion, GrammarPoint, Unit } from './types'
 
@@ -27,11 +28,11 @@ export function pickDaily<T>(cands: { value: T; tier: number; group?: string }[]
   return out
 }
 
-/** Words and phrases worth a daily card: the textbook's official ones and anything above her level. Names left out. */
+/** Words and phrases worth a daily card: the textbook's official ones and anything from her level up. Names left out. */
 export function dailyWordPool(units: UnitLike[], level: number) {
   const seen = new Set<string>()
   return units.flatMap(u => u.data.items
-    .filter(i => !isName(i) && (i.official || (i.level ?? 3) > level))
+    .filter(i => !isName(i) && (i.official || isHardFor(i, level)))
     .map(item => ({ item, unitId: u.id })))
     .filter(c => { const k = `${c.item.kind}:${c.item.text.toLowerCase()}`; return !seen.has(k) && !!seen.add(k) })
 }
@@ -63,7 +64,7 @@ export interface PaperQ {
   answer: number
   explain?: string
   zh?: string
-  /** What it tests, so a miss can go to 有點難 or the grammar record. */
+  /** What it tests, so a miss can go to 生難字 or the grammar record. */
   item?: { unitId: string; itemId: string }
   drill?: { unitId: string; grammarId: string; drillId: string }
 }

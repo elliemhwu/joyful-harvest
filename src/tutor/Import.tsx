@@ -101,7 +101,7 @@ export default function Import({ existingIds, onDone }: {
         <label className="field">
           <span className="row"><span>Student level</span><span className="muted small">Level {level} · {LEVELS[level]}</span></span>
           <input type="range" min={1} max={6} step={1} value={level} disabled={busy} onChange={e => setLevel(Number(e.target.value))} />
-          <span className="muted small">Words above this level get cards and highlights. Official items are always included.</span>
+          <span className="muted small">Words at this level and harder get cards and highlights. Official items are always included.</span>
         </label>
         <label className="field">Notes for Claude (optional)
           <textarea className="input" rows={2} value={notes} disabled={busy}

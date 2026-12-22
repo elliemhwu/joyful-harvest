@@ -1,5 +1,5 @@
 import type { StoredUnit } from './db'
-import { CATEGORIES, type Paragraph, type StudyItem, type Unit, type UnitCategory } from './types'
+import { CATEGORIES, type LexItem, type Paragraph, type StudyItem, type Unit, type UnitCategory } from './types'
 
 export function itemMap(unit: Unit): Map<string, StudyItem> {
   return new Map<string, StudyItem>([
@@ -32,20 +32,33 @@ export function kindLabel(item: StudyItem) {
   return item.kind === 'grammar' ? '文法 grammar' : item.kind === 'phrase' ? '片語 phrase' : '單字 word'
 }
 
-/**
- * Whether a mark is highlighted for this student. Grammar and textbook
- * highlights always show; other words only above her level. Everything stays
- * tappable either way.
- */
 export function itemMeta(item: StudyItem) {
   if (item.kind === 'grammar') return ''
   return [item.pos, item.level && `Level ${item.level}`].filter(Boolean).join(' · ')
 }
 
+/** Whether a word is hard enough for a student at this level: her level itself counts as still to learn. */
+export const isHardFor = (item: LexItem, level: number) => (item.level ?? 6) >= level
+
+/**
+ * Whether a mark is highlighted for this student. Grammar and textbook
+ * highlights always show; other words from her level up. Everything stays
+ * tappable either way.
+ */
 export function isHighlighted(item: StudyItem, level: number, known: Set<string>) {
   if (known.has(item.id)) return false
   if (item.kind === 'grammar' || item.official) return true
-  return (item.level ?? 6) > level
+  return isHardFor(item, level)
+}
+
+/**
+ * The words and phrases to learn before (or after) reading a paragraph: the same ones the reading
+ * highlights for her, minus those she marked 我會這個, so the cards cover what she'd stumble on.
+ */
+export function paragraphWords(unit: Unit, paragraph: Paragraph, level: number, known: Set<string>): LexItem[] {
+  const map = itemMap(unit)
+  return paragraph.cards.map(id => map.get(id))
+    .filter((i): i is LexItem => !!i && i.kind !== 'grammar' && isHighlighted(i, level, known))
 }
 
 /** Each paragraph keeps a bank of questions; a session asks this many, picked at random. */

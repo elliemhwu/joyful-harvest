@@ -86,7 +86,17 @@ button.step { border: none; font: inherit; font-size: 13px; text-decoration: und
 .hl-quiet { cursor: pointer; }
 .reading [role="button"] { cursor: pointer; }
 .hl-active { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
-.popup { border: 1.5px solid var(--border); }
+/* Floats over the bottom of the screen, in the player's place, so the text never has to scroll away. */
+.word-card { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom));
+  width: calc(100% - 24px); max-width: 456px; max-height: 45vh; overflow-y: auto; overscroll-behavior: contain;
+  border: 1.5px solid var(--border); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+.word-card .row .h2 { min-width: 0; overflow-wrap: anywhere; }
+.also { display: flex; flex-wrap: wrap; gap: 6px; }
+.also .chip { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); }
+.also .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.word-card-space { height: 40vh; }
+/* iOS only sends taps on plain text to the page when it looks clickable: needed for tap-outside-to-close. */
+body:has(.word-card) { cursor: pointer; }
 .popup-details { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 
 .option { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; text-align: left; }
@@ -246,10 +256,10 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .passage { line-height: 1.85; font-size: 16px; }
 .passage p { margin: 0 0 8px; text-indent: 1.5em; }
 .passage p:last-child { margin-bottom: 0; }
-.gap { display: inline-block; min-width: 3.5em; border-bottom: 1.5px solid var(--text); text-align: center; padding: 0 4px; font-weight: 600; text-indent: 0; }
-.gap sup { color: var(--muted); font-weight: 600; margin-right: 3px; }
-.gap.right { color: var(--correct); border-color: var(--correct); }
-.gap.wrong { color: var(--wrong); border-color: var(--wrong); }
+.passage .gap { display: inline-block; min-width: 3.5em; border-bottom: 1.5px solid var(--text); text-align: center; padding: 0 4px; font-weight: 600; text-indent: 0; }
+.passage .gap sup { color: var(--muted); font-weight: 600; margin-right: 3px; }
+.passage .gap.right { color: var(--correct); border-color: var(--correct); }
+.passage .gap.wrong { color: var(--wrong); border-color: var(--wrong); }
 .option-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 15px; }
 .opt-line { min-width: 0; overflow-wrap: anywhere; }
 .paper-q { background: var(--surface); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1.5px solid transparent; }

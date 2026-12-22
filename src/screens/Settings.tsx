@@ -67,7 +67,7 @@ export default function Settings() {
         </div>
         <input type="range" min={1} max={6} step={1} value={settings.level}
           onChange={e => saveSettings({ level: Number(e.target.value) })} />
-        <div className="muted small">閱讀時，只標出比這個程度難的單字。文法和課本重點一定會標。</div>
+        <div className="muted small">單字卡和閱讀會包含這個程度以上的單字。Level 1 最多、最完整；覺得太簡單就往右調。文法和考試重點一定會有。</div>
       </div>
 
       <div className="card stack tight">

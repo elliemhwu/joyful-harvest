@@ -122,3 +122,104 @@ test('挑戰 unit: listed with 直接挑戰, questions first, then back to the g
   await page.getByRole('button', { name: '返回' }).click()
   await expect(page.getByRole('button', { name: /直接挑戰 · 最佳 0\/3/ })).toBeVisible()
 })
+
+/** The fixture as a magazine article whose paragraph has three check questions. */
+async function importMagazine(page: Page) {
+  const lesson = JSON.parse(readFileSync(FIXTURE, 'utf8'))
+  lesson.units[0].category = 'magazine'
+  lesson.units[0].paragraphs[0].questions = [1, 2, 3].map(i => ({ id: `q${i}`, type: 'choice', prompt: `Q${i}?`, options: ['yes', 'no'], answer: 0 }))
+  const file = join(tmpdir(), 'magazine-lesson.json')
+  writeFileSync(file, JSON.stringify(lesson))
+  await page.goto('/')
+  await page.getByRole('button', { name: '前往設定' }).click()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await page.getByRole('button', { name: '返回' }).click()
+}
+async function answerCheck(page: Page, option: string) {
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: option, exact: true }).click()
+    await page.locator('.btn.primary').last().click()
+  }
+}
+
+test('課外閱讀: read, test, then the words; afterwards read and be tested again, then the whole article', async ({ page }) => {
+  await importMagazine(page)
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
+  await expect(page.locator('.steps .step')).toHaveText(['閱讀', '檢測', '單字', '文法'])
+  await page.getByRole('button', { name: /我讀完了/ }).click()
+  await answerCheck(page, 'no')
+  await expect(page.locator('.fc-count')).toHaveText('1 / 3')
+  await page.getByRole('button', { name: '跳過單字卡 →' }).click()
+  await page.getByRole('button', { name: '跳過練習 →' }).click()
+  await expect(page.getByText('答對 0 / 3')).toBeVisible()
+  await page.locator('.overlay').click({ position: { x: 5, y: 5 } })
+
+  await page.getByRole('button', { name: '再閱讀和檢測一次' }).click()
+  await page.getByRole('button', { name: /我讀完了/ }).click()
+  await answerCheck(page, 'yes')
+  await expect(page.getByText('答對 0 / 3 → 3 / 3')).toBeVisible()
+
+  await page.getByRole('button', { name: '整篇閱讀測驗' }).click()
+  await expect(page.locator('.paper-q')).toHaveCount(2)
+  page.on('dialog', d => d.accept())
+  await page.getByRole('button', { name: '返回' }).click()
+  await page.getByRole('button', { name: /整篇閱讀測驗/ }).click()
+  await page.getByRole('button', { name: /交卷/ }).click()
+  await page.getByRole('button', { name: '返回' }).click()
+  await expect(page.getByRole('button', { name: /整篇閱讀測驗 · 最佳 0\/2/ })).toBeVisible()
+})
+
+test('閱讀: the word card floats in the player\'s place, switches words, and closes on a tap elsewhere', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
+  await page.getByRole('button', { name: '閱讀', exact: true }).click()
+  const card = page.getByRole('dialog', { name: '單字說明' })
+  const player = page.getByRole('group', { name: '聽整段' })
+  await expect(player).toBeVisible()
+
+  await page.locator('.reading').getByRole('button', { name: 'seed' }).click()
+  await expect(card).toContainText('種子')
+  await expect(card).toBeInViewport({ ratio: 1 })
+  await expect(player).toHaveCount(0)
+  await card.getByRole('button', { name: '看整句中文' }).click()
+  await expect(card).toBeVisible()
+
+  await page.locator('.reading').getByRole('button', { name: 'harvest' }).click()
+  await expect(card).toContainText('收成')
+  await page.getByText('先自己試著讀讀看').click()
+  await expect(card).toHaveCount(0)
+  await expect(player).toBeVisible()
+})
+
+test('閱讀: a word inside a phrase offers the phrase too, and the card never covers the tapped word', async ({ page }) => {
+  const lesson = JSON.parse(readFileSync(FIXTURE, 'utf8'))
+  const unit = lesson.units[0]
+  const [s] = unit.paragraphs[0].sentences
+  const word = s.marks.find((m: { ref: string }) => m.ref.startsWith('w-'))
+  const phrase = s.text.slice(Math.max(0, s.text.indexOf(word.text) - 4), s.text.indexOf(word.text) + word.text.length)
+  unit.items.push({ id: 'p-extra', kind: 'phrase', text: 'extra phrase', zh: '測試片語', level: 3 })
+  s.marks.push({ text: phrase, ref: 'p-extra' })
+  // Long enough that the tapped word sits at the bottom of the screen.
+  const pad = Array.from({ length: 12 }, (_, i) => ({ id: `pad${i}`, text: 'We walked slowly along the quiet road and talked about the old days.', zh: '我們走著。', marks: [] }))
+  unit.paragraphs[0].sentences = [...pad, ...unit.paragraphs[0].sentences]
+  const file = join(tmpdir(), 'phrase-lesson.json')
+  writeFileSync(file, JSON.stringify(lesson))
+  await page.goto('/')
+  await page.getByRole('button', { name: '前往設定' }).click()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await page.getByRole('button', { name: '返回' }).click()
+  await page.getByRole('button', { name: 'Paragraph 1' }).click()
+  await page.getByRole('button', { name: '閱讀', exact: true }).click()
+
+  const target = page.locator('.reading').getByRole('button', { name: word.text, exact: true }).first()
+  await target.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 5))
+  await target.evaluate(el => (el as HTMLElement).click())
+  const card = page.getByRole('dialog', { name: '單字說明' })
+  await expect(card).toBeVisible()
+  await expect.poll(async () => {
+    const [t, c] = [await target.boundingBox(), await card.boundingBox()]
+    return t!.y + t!.height <= c!.y
+  }).toBe(true)
+  await card.getByRole('button', { name: 'extra phrase' }).click()
+  await expect(card).toContainText('測試片語')
+})

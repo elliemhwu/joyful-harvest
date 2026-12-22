@@ -108,6 +108,8 @@ test('tapping a word to hear it pauses the paragraph', async ({ page }) => {
   await expect(page.locator('.sentence.now')).toContainText(S1)
   await page.locator('.reading').getByText('harvest', { exact: true }).click()
   await page.getByRole('button', { name: '發音' }).click()
+  // The word card stands in the player's place until it is closed.
+  await page.getByRole('button', { name: '關閉' }).click()
   await expect(bar(page)).toContainText('已暫停')
   await expect.poll(async () => (await said(page)).at(-1)).toBe('harvest @0.9')
 })

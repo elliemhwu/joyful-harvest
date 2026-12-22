@@ -84,23 +84,23 @@ test('daily seed: flip, swipe, undo, repeat 還在學習 until known, then read 
 
   await page.getByRole('button', { name: '看我的獎勵' }).click()
   await page.getByRole('button', { name: '返回' }).click()
-  // harvest was missed once, so it is on the unit's 有點難 pile.
-  await expect(page.getByRole('button', { name: /有點難 1/ })).toBeVisible()
+  // harvest was missed once, so it is on the unit's 生難字 pile.
+  await expect(page.getByRole('button', { name: /生難字 1/ })).toBeVisible()
 })
 
-test('☆ puts a card on 有點難, and 有點難 review uses the same flashcards', async ({ page }) => {
+test('☆ puts a card on 生難字, and 生難字 review uses the same flashcards', async ({ page }) => {
   await importLesson(page)
   await page.getByRole('button', { name: 'Paragraph 1' }).click()
-  const star = page.getByRole('button', { name: '有點難（加星號）' }).first()
+  const star = page.getByRole('button', { name: '生難字（加星號）' }).first()
   await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
 
   await page.getByRole('button', { name: '返回' }).click()
-  await page.getByRole('button', { name: /有點難 1/ }).click()
+  await page.getByRole('button', { name: /生難字 1/ }).click()
   await page.getByRole('button', { name: /開始複習（1 張）/ }).click()
   await expect(count(page)).toHaveText('1 / 1')
   await expect(front(page)).toContainText('seed')
-  await expect(page.getByRole('button', { name: '有點難（加星號）' }).first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '生難字（加星號）' }).first()).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('settings: 中文 on the front', async ({ page }) => {
@@ -124,9 +124,9 @@ test('auto-play flips each card and moves on without sorting it', async ({ page 
   await expect(page.getByRole('button', { name: '自動播放' })).toBeVisible()
 })
 
-test('官方重點 review uses the same flashcards', async ({ page }) => {
+test('考試重點 review uses the same flashcards', async ({ page }) => {
   await importLesson(page)
-  await page.getByRole('button', { name: /官方重點 2/ }).click()
+  await page.getByRole('button', { name: /考試重點 2/ }).click()
   await page.getByRole('button', { name: /開始複習（2 張）/ }).click()
   await expect(count(page)).toHaveText('1 / 2')
   await page.getByRole('button', { name: '✓ 知道了' }).click()

@@ -115,7 +115,7 @@ export function Paper({ paper, minutes, onExit, title = '模擬小考', after, o
       {handedIn && (
         <div className="card center">
           <div className="quiz-score">{score} / {all.length}</div>
-          <div className="muted small">{minutes && left === 0 ? '時間到，已自動交卷。' : '已交卷。'}{all.some(({ q }) => q.item) ? '錯的單字已放到各單元的「有點難」。' : ''}</div>
+          <div className="muted small">{minutes && left === 0 ? '時間到，已自動交卷。' : '已交卷。'}{all.some(({ q }) => q.item) ? '錯的單字已放到各單元的「生難字」。' : ''}</div>
           {paper.length > 1 && <div className="score-table">
             {paper.map((s, i) => {
               const right = s.questions.filter(q => answers[q.n] === q.answer).length

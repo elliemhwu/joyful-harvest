@@ -28,7 +28,7 @@ export default function Exam({ unitId }: { unitId?: string }) {
     if (!unit) return null
     return (
       <UnitDeck cards={officialItems(unit).map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
-        title={`${unit.title} · 官方重點`} doneText="整個單元複習完了！" />
+        title={`${unit.title} · 考試重點`} doneText="整個單元複習完了！" />
     )
   }
 
@@ -56,7 +56,7 @@ export default function Exam({ unitId }: { unitId?: string }) {
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title="單字總複習 Exam review" />
-      <div className="muted small">勾選課文範圍，一次複習裡面所有的官方單字和片語。文法請用「文法總複習」。</div>
+      <div className="muted small">勾選課文範圍，一次複習裡面所有的考試重點單字和片語。文法請用「文法總複習」。</div>
       <UnitPicker units={units} picked={picked} setPicked={setPicked} count={u => `${officialWords(u).length} 項`} />
       <button className="btn primary" disabled={picked.size === 0} onClick={start}>
         開始總複習（{picked.size} 個單元 · {total} 項）
@@ -74,7 +74,7 @@ function shuffle<T>(list: T[]) {
   return out
 }
 
-/** Every card marked 有點難 in one unit, reviewed together until they stick. */
+/** Every card marked 生難字 in one unit, reviewed together until they stick. */
 export function HardReview({ unitId }: { unitId: string }) {
   const { go } = useApp()
   const data = useLiveQuery(async () => {
@@ -87,10 +87,10 @@ export function HardReview({ unitId }: { unitId: string }) {
   if (!data) return null
   return (
     <UnitDeck cards={data.items.map(item => ({ item, unitId }))} onBack={() => go({ name: 'home' })}
-      title={`${data.unit.title} · 有點難`}
-      doneText={data.items.length ? `還有 ${data.items.length} 張有點難，下次再來。` : '有點難的卡片都記住了！'}
+      title={`${data.unit.title} · 生難字複習`}
+      doneText={data.items.length ? `還有 ${data.items.length} 個生難字，下次再來。` : '生難字都記住了！'}
       empty={<>
-        <div className="h2">沒有有點難的卡片</div>
+        <div className="h2">沒有生難字</div>
         <div className="muted small">背單字卡時按 ☆，或是左滑「還在學習」過的卡片，會放到這裡集中複習。下次一次就右滑「知道了」，就會離開。</div>
       </>} />
   )

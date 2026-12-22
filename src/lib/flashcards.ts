@@ -74,7 +74,7 @@ export type Grade = 'good' | 'hard' | 'again'
 /**
  * How spaced repetition should schedule each card sorted this round. Known on
  * the first try → good; known after being missed → hard (it goes on the
- * 有點難 pile); still learning → again. Skipped cards are not scheduled.
+ * 生難字 pile); still learning → again. Skipped cards are not scheduled.
  */
 export function roundGrades(s: DeckState): { id: string; grade: Grade; at: number }[] {
   const missed = new Set(s.missedBefore)

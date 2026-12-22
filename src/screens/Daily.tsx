@@ -12,7 +12,7 @@ const markDone = async (kind: DailyKind) => setKv(dailyKey(kind), (await dailyDo
 
 /**
  * 每日單字: a dozen cards from every unit she has (課文 and 課外閱讀).
- * Due cards first, then 有點難, then words she hasn't seen, then the rest at random.
+ * Due cards first, then 生難字, then words she hasn't seen, then the rest at random.
  */
 async function pickWords(level: number): Promise<DeckCard[]> {
   const [units, cards, hard] = await Promise.all([

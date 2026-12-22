@@ -9,27 +9,29 @@ paragraph's grammar points, each explained and then drilled with school-style fo
 first, then 課外閱讀; the tutor sets each unit's type.
 
 The home screen has six practices:
-- 每日單字: about 12 cards from every unit, 課文 and 課外閱讀 (official words and words above her level,
-  names left out). Due cards come first, then 有點難, then words not seen yet, then the rest at random.
+- 每日單字: about 12 cards from every unit, 課文 and 課外閱讀 (official words and words from her level up,
+  names left out). Due cards come first, then 生難字, then words not seen yet, then the rest at random.
 - 每日文法: about 12 grammar drills from every unit, at most two per point. Drills missed last time come
   first, then points she often misses, then drills not tried yet. Each answer shows why, and the 中文.
 - 單字總複習: tick 課文 units and review all their official words and phrases at once.
 - 文法總複習: tick 課文 units and go through their grammar points: explanation, then drills.
+- 課外閱讀 sections start with 閱讀 → 檢測, then 單字 → 文法; she can then read and be tested again. The
+  card at home and the last section also open 整篇閱讀測驗 (the same as 閱讀練習 for that article).
 - 閱讀練習: an article with reading questions (課外閱讀 first). Answer them like a test, hand in and see
   every answer explained, then read the article in the reading view, then review its key words and grammar.
   The best score is kept.
 - 模擬小考: a paper in the 段考's sections — 字彙題, 文法選擇, 綜合測驗 (passages with 5 blanks each),
   文意選填 (30 and 40 minutes; one shared word list), 篇章結構 and 閱讀測驗 — sized for 20, 30 or 40
   minutes, timed (hands itself in when time is up) or not, over any 課文 and 課外閱讀 units. The results
-  show each section's score and every answer with its explanation and 中文; missed words go onto 有點難
+  show each section's score and every answer with its explanation and 中文; missed words go onto 生難字
   and grammar answers count towards 每日文法. Paper building is pure logic in `src/lib/practice.ts`.
 
-Every card review (單字, 每日單字, 官方重點, 單字總複習, 有點難) uses one flashcard mode modelled
+Every card review (單字, 每日單字, 考試重點, 單字總複習, 生難字) uses one flashcard mode modelled
 on Quizlet's flashcards: the English term on the front (read aloud, just the term), tap to flip,
 swipe right 知道了 / left 還在學習 (or use the buttons, or ← →), ↶ to undo, ▶ to auto-play, and ☆
-to put a card on the unit's 有點難 pile. Cards still being learned come back round after round
+to put a card on the unit's 生難字 pile. Cards still being learned come back round after round
 until all are known. Settings: 中文 on the front, auto-read, shuffle. Spaced repetition runs
-behind the scenes: known first time → Good, known after a miss → Hard (also onto 有點難),
+behind the scenes: known first time → Good, known after a miss → Hard (also onto 生難字),
 still learning → Again.
 
 ## Run
@@ -103,7 +105,8 @@ See `src/lib/types.ts` and `server/sample-unit.json` (a sample unit). Key ideas:
 
 - `items` (word/phrase) and `grammar` are defined once per unit. `official: true` =
   highlighted by the textbook → always shown and included in exam review.
-- `level` (1–6) is compared with the student's level slider; harder words get highlighted.
+- `level` (1–6) is compared with the student's level slider: words at her level and harder are highlighted
+  and become the section's cards (level 1 gives the most cards). 考試重點 always count.
 - Each sentence's `marks` link text to an item (`ref`). Marks may nest
   (`"felt nervous"` → grammar, `"nervous"` → word). Use `nth` for repeated text.
 - `example` (items) and `examples` (grammar) each have their 中文 in `exampleZh` / `examplesZh` (same order).
@@ -151,7 +154,7 @@ Streaks forgive one missed day per week, and rewards are for effort, never score
 src/lib/      types, db (IndexedDB via Dexie), srs (FSRS), flashcards (rounds, undo, grades), quiz (question
               building), practice (daily picks, 模擬小考 papers), goals + progress (rewards), streak, sync,
               themes, speech; *.test.ts beside the code
-src/screens/  Home, Session (單字 → 文法 → 閱讀 → 檢測), Flashcards, Grammar (drills, 文法總複習), Daily
+src/screens/  Home, Session (課文: 單字 → 文法 → 閱讀 → 檢測; 課外閱讀: 閱讀 → 檢測 → 單字 → 文法), Flashcards, Grammar (drills, 文法總複習), Daily
               (每日單字, 每日文法), ReadingPractice, MockExam, ReadView, Check, Exam, Rewards, Settings
 e2e/          Playwright specs and fixtures
 ```

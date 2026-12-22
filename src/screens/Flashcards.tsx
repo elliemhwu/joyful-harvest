@@ -35,7 +35,7 @@ function speechOf(item: StudyItem) {
 /**
  * The one flashcard mode, modelled on Quizlet: tap to flip, swipe right
  * 知道了 / left 還在學習, undo, auto-play, and a ☆ that puts the card on the
- * unit's 有點難 pile. Cards still being learned come back round after round.
+ * unit's 生難字 pile. Cards still being learned come back round after round.
  * Spaced repetition is scheduled behind the scenes when a round ends.
  */
 export default function Flashcards({ cards, onDone, doneLabel = '完成' }: {
@@ -58,7 +58,7 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
   const flying = useRef(false)
   const lastRead = useRef('')
 
-  // ☆ = on the unit's 有點難 pile. Stars the student set here win over scheduling.
+  // ☆ = on the unit's 生難字 pile. Stars the student set here win over scheduling.
   const unitIds = useMemo(() => [...new Set(cards.map(c => c.unitId))], [cards])
   const hard = useLiveQuery(async () => {
     const rows = await db.kv.bulkGet(unitIds.map(u => HARD_PREFIX + u))
@@ -299,7 +299,7 @@ function Deck({ cards, onDone, doneLabel, prefs }: { cards: DeckCard[]; onDone: 
             <Icon name="volume" />
           </button>
         ) : <span />}
-        <button className={isStar ? 'icon-btn star on' : 'icon-btn star'} aria-label="有點難（加星號）" aria-pressed={isStar}
+        <button className={isStar ? 'icon-btn star on' : 'icon-btn star'} aria-label="生難字（加星號）" aria-pressed={isStar}
           onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); toggleStar() }}>
           <Icon name="star" />
         </button>

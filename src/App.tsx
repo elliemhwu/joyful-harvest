@@ -21,7 +21,7 @@ export type Route =
   | { name: 'dailyWords' }
   | { name: 'dailyGrammar' }
   | { name: 'grammarReview' }
-  | { name: 'reading' }
+  | { name: 'reading'; unitId?: string }
   | { name: 'mock' }
   | { name: 'challenge'; unitId: string }
   | { name: 'exam'; unitId?: string }
@@ -73,7 +73,7 @@ export default function App() {
         {route.name === 'dailyWords' && <DailyWords />}
         {route.name === 'dailyGrammar' && <DailyGrammar />}
         {route.name === 'grammarReview' && <GrammarReview />}
-        {route.name === 'reading' && <ReadingPractice />}
+        {route.name === 'reading' && <ReadingPractice only={route.unitId} />}
         {route.name === 'mock' && <MockExam />}
         {route.name === 'challenge' && <Challenge key={route.unitId} unitId={route.unitId} />}
         {route.name === 'exam' && <Exam unitId={route.unitId} />}
