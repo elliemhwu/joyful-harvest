@@ -1,35 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App'
 import { activeUnits, dailyDone, dailyKey, db, getKv, getSettings, setKv } from '../lib/db'
-import { paragraphName } from '../lib/content'
+import { paragraphName, paragraphWords } from '../lib/content'
 import { pickParagraph, pickQuestions, READS, understood, wordCount, wordsPerMinute, type ChoiceQuestion, type SpeedRun } from '../lib/speed'
 import type { Paragraph, Unit } from '../lib/types'
 import { Icon, TopBar } from '../ui'
 import Check from './Check'
+import Flashcards, { type DeckCard } from './Flashcards'
+import ReadView from './ReadView'
 import Done, { VerseLine } from './Praise'
 
 const LOG_KEY = 'speed:runs'
 const TITLE = <>每日快讀 <span className="beta">beta</span></>
 
-interface Plan { unit: Unit; paragraph: Paragraph; index: number; questions: [ChoiceQuestion[], ChoiceQuestion[]]; runs: SpeedRun[] }
+interface Plan { unit: Unit; paragraph: Paragraph; index: number; questions: [ChoiceQuestion[], ChoiceQuestion[]]; cards: DeckCard[]; runs: SpeedRun[] }
 
-/** Without a paragraph to read: she has finished none yet ('none'), or only ones over her length setting ('long'). */
-async function makePlan(): Promise<Plan | 'none' | 'long'> {
-  const [units, done, runs, settings] = await Promise.all([
-    activeUnits(), db.paragraphs.toArray().then(r => new Set(r.map(p => p.id))), getKv<SpeedRun[]>(LOG_KEY, []), getSettings(),
+/** null: no paragraph is within her length setting. */
+async function makePlan(): Promise<Plan | null> {
+  const [units, known, runs, settings] = await Promise.all([
+    activeUnits(), db.known.toArray().then(r => new Set(r.map(k => k.itemId))), getKv<SpeedRun[]>(LOG_KEY, []), getSettings(),
   ])
-  const finished = units.flatMap(u => u.data.paragraphs.filter(p => done.has(p.id))
-    .map(paragraph => ({ unitId: u.id, paragraph })))
-  const pick = pickParagraph(finished, runs, settings.speedLength)
+  const pick = pickParagraph(units.flatMap(u => u.data.paragraphs.map(paragraph => ({ unitId: u.id, paragraph }))), runs, settings.speedLength)
   const unit = units.find(u => u.id === pick?.unitId)?.data
-  if (!pick || !unit) return finished.length ? 'long' : 'none'
-  return { unit, paragraph: pick.paragraph, index: unit.paragraphs.indexOf(pick.paragraph), questions: pickQuestions(pick.paragraph), runs }
+  if (!pick || !unit) return null
+  const cards = paragraphWords(unit, pick.paragraph, settings.level, known).map(item => ({ item, unitId: unit.id }))
+  return { unit, paragraph: pick.paragraph, index: unit.paragraphs.indexOf(pick.paragraph), questions: pickQuestions(pick.paragraph), cards, runs }
 }
 
-/** 每日快讀 (beta): one paragraph she has already studied, read three times against her own time. */
+/** 每日快讀 (beta): one paragraph, read once cold, then studied, then read twice more against her own time. */
 export default function SpeedReading() {
   const { go } = useApp()
-  const [plan, setPlan] = useState<Plan | 'none' | 'long'>()
+  const [plan, setPlan] = useState<Plan | null>()
   const [round, setRound] = useState(0)
   useEffect(() => {
     let current = true
@@ -38,30 +39,31 @@ export default function SpeedReading() {
   }, [round])
 
   if (plan === undefined) return null
-  if (typeof plan === 'object') return <Run key={round} plan={plan} onAgain={() => { setPlan(undefined); setRound(r => r + 1) }} />
+  if (plan) return <Run key={round} plan={plan} onAgain={() => { setPlan(undefined); setRound(r => r + 1) }} />
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title={TITLE} />
       <div className="card center">
         <Icon name="book" size={32} />
-        <div className="h2">{plan === 'long' ? '學完的段落都比「快讀長度」長' : '先學完一段課文，就可以開始快讀！'}</div>
-        {plan === 'long' && <button className="btn primary" onClick={() => go({ name: 'settings' })}>調整快讀長度</button>}
+        <div className="h2">沒有符合「快讀長度」的段落</div>
+        <button className="btn primary" onClick={() => go({ name: 'settings' })}>調整快讀長度</button>
         <VerseLine at="empty" />
       </div>
     </div>
   )
 }
 
-type Step = 'ready' | 'reading' | 'check' | 'done'
+type Step = 'ready' | 'reading' | 'check' | 'learn' | 'done'
 
 function Run({ plan, onAgain }: { plan: Plan; onAgain: () => void }) {
   const { go, refreshRewards } = useApp()
-  const { unit, paragraph, questions } = plan
+  const { unit, paragraph, questions, cards } = plan
   const words = wordCount(paragraph)
   const [step, setStep] = useState<Step>('ready')
   const [wpm, setWpm] = useState<number[]>([])
   const [right, setRight] = useState(0)
   const [ok, setOk] = useState(true)
+  const [learning, setLearning] = useState<'read' | 'words'>('read')
   const started = useRef(0)
   const read = wpm.length
 
@@ -87,14 +89,14 @@ function Run({ plan, onAgain }: { plan: Plan; onAgain: () => void }) {
   const stop = () => {
     const speeds = [...wpm, wordsPerMinute(words, performance.now() - started.current)]
     setWpm(speeds)
-    if (speeds.length === 1 && questions[0].length) show('check')
+    if (speeds.length === 1) show(questions[0].length ? 'check' : 'learn')
     else if (speeds.length < READS) show('ready')
     else if (questions[1].length) show('check')
     else finish(speeds, right)
   }
   const checked = (n: number) => {
     setRight(right + n)
-    if (read < READS) show('ready')
+    if (read < READS) show('learn')
     else finish(wpm, right + n)
   }
 
@@ -122,6 +124,21 @@ function Run({ plan, onAgain }: { plan: Plan; onAgain: () => void }) {
         </>
       )}
       {step === 'check' && <Check key={read} questions={questions[read === 1 ? 0 : 1]} onDone={checked} />}
+      {step === 'learn' && (
+        <>
+          {cards.length > 0 && (
+            <div className="steps">
+              {(['read', 'words'] as const).map(l => (
+                <button key={l} className={l === learning ? 'step on' : 'step'} aria-pressed={l === learning}
+                  onClick={() => setLearning(l)}>{l === 'read' ? '課文' : '單字'}</button>
+              ))}
+            </div>
+          )}
+          {learning === 'read'
+            ? <ReadView unit={unit} paragraph={paragraph} title="慢慢學這一段" doneLabel="學完了" onDone={() => show('ready')} />
+            : <Flashcards cards={cards} doneLabel="學完了" onDone={() => show('ready')} />}
+        </>
+      )}
       {step === 'done' && (
         <>
           <Done title={!ok ? '你好棒！完成了今天的快讀！' : wpm[READS - 1] > wpm[0]

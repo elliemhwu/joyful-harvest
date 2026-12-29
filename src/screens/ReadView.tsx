@@ -34,8 +34,8 @@ export function segments(s: Sentence) {
   })
 }
 
-export default function ReadView({ unit, paragraph, onDone }: {
-  unit: Unit; paragraph: Paragraph; onDone: (taps: number) => void
+export default function ReadView({ unit, paragraph, onDone, title = '先自己試著讀讀看', doneLabel = "我讀完了 I'm done reading" }: {
+  unit: Unit; paragraph: Paragraph; onDone: (taps: number) => void; title?: string; doneLabel?: string
 }) {
   const { settings } = useApp()
   const items = useMemo(() => itemMap(unit), [unit])
@@ -84,7 +84,7 @@ export default function ReadView({ unit, paragraph, onDone }: {
 
   return (
     <div className="stack">
-      <div className="h2">先自己試著讀讀看</div>
+      <div className="h2">{title}</div>
       <div className="legend">
         <span><span className="hl-word">word</span></span>
         <span><span className="hl-phrase">phrase</span></span>
@@ -125,7 +125,7 @@ export default function ReadView({ unit, paragraph, onDone }: {
       {/* The word card takes the player's place while it is open; playback carries on. */}
       {!selected && <ReadAloudBar player={player} total={paragraph.sentences.length} />}
       <button className="btn ghost" onClick={() => setAllZh(v => !v)}>{allZh ? '隱藏中文' : '全部中文'}</button>
-      <button className="btn primary" onClick={() => onDone(taps)}>我讀完了 I'm done reading</button>
+      <button className="btn primary" onClick={() => onDone(taps)}>{doneLabel}</button>
 
       {selected && <div className="word-card-space" />}
       {selected && (

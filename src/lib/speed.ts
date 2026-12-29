@@ -48,7 +48,7 @@ export function pickQuestions(p: Paragraph, rng = Math.random): [ChoiceQuestion[
 
 export interface Candidate { unitId: string; paragraph: Paragraph }
 
-/** A finished paragraph within her length setting that she has not speed-read for the longest time; never-read ones first, at random. */
+/** A paragraph within her length setting, studied before or not, that she has not speed-read for the longest time; never-read ones first, at random. */
 export function pickParagraph(all: Candidate[], runs: SpeedRun[], step: number, rng = Math.random): Candidate | null {
   const last = new Map<string, number>()
   for (const r of runs) last.set(r.paragraphId, Math.max(r.at, last.get(r.paragraphId) ?? 0))

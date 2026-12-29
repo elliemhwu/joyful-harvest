@@ -263,24 +263,9 @@ test('鼓勵: minutes are counted while she studies, not while the phone lies th
   await expect(page.getByText('流淚撒種的，必歡呼收割。')).toBeVisible()
 })
 
-test('每日快讀: a finished paragraph read three times, with speeds and questions', async ({ page }) => {
+test('每日快讀: a new paragraph read cold, studied, then read twice more, with speeds and questions', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 22, 19, 0) })
   await importMagazine(page)
-  await page.getByRole('button', { name: /每日快讀/ }).click()
-  await expect(page.getByText('先學完一段課文，就可以開始快讀！')).toBeVisible()
-  await page.getByRole('button', { name: '返回' }).click()
-
-  await openUnit(page)
-  await page.getByRole('button', { name: 'Paragraph 1' }).click()
-  await page.getByRole('button', { name: /我讀完了/ }).click()
-  await answerCheck(page, 'yes')
-  await page.getByRole('button', { name: '跳過單字卡 →' }).click()
-  await page.getByRole('button', { name: '跳過練習 →' }).click()
-  await page.locator('.overlay').click({ position: { x: 5, y: 5 } })
-  await page.getByRole('button', { name: '回這一篇' }).click()
-  await page.getByRole('button', { name: '返回' }).click()
-  await page.getByRole('button', { name: '每天', exact: true }).click()
-
   await page.getByRole('button', { name: /每日快讀/ }).click()
   const read = async (seconds: number) => {
     await page.getByRole('button', { name: '開始' }).click()
@@ -291,6 +276,15 @@ test('每日快讀: a finished paragraph read three times, with speeds and quest
   }
   await read(12)
   await answerCheck(page, 'yes', 2)
+  // Study mode: words can be tapped, and the cards are one tap away.
+  await expect(page.getByText('慢慢學這一段')).toBeVisible()
+  await page.locator('.reading [role=button]').first().click()
+  await expect(page.getByRole('dialog', { name: '單字說明' })).toBeVisible()
+  await page.getByRole('button', { name: '關閉' }).click()
+  await page.getByRole('button', { name: '單字', exact: true }).click()
+  await expect(page.locator('.fc-count')).toBeVisible()
+  await page.getByRole('button', { name: '課文', exact: true }).click()
+  await page.getByRole('button', { name: '學完了' }).click()
   await expect(page.locator('.speed-line')).toHaveCount(1)
   await read(10)
   await read(8)
@@ -308,4 +302,11 @@ test('每日快讀: a finished paragraph read three times, with speeds and quest
   await page.reload()
   await page.getByRole('button', { name: '設定', exact: true }).click()
   await expect(page.getByLabel('快讀長度')).toHaveValue('1')
+})
+
+test('每日快讀: nothing to read links to the length setting', async ({ page }) => {
+  await importLesson(page)
+  await page.getByRole('button', { name: /每日快讀/ }).click()
+  await page.getByRole('button', { name: '調整快讀長度' }).click()
+  await expect(page.getByLabel('快讀長度')).toBeVisible()
 })
