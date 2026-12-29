@@ -13,7 +13,7 @@ const TITLE = <>每日快讀 <span className="beta">beta</span></>
 
 interface Plan { unit: Unit; paragraph: Paragraph; index: number; questions: [ChoiceQuestion[], ChoiceQuestion[]]; runs: SpeedRun[] }
 
-/** null: she has not finished any paragraph yet. */
+/** null: she has not finished any short paragraph yet. */
 async function makePlan(): Promise<Plan | null> {
   const [units, done, runs] = await Promise.all([
     activeUnits(), db.paragraphs.toArray().then(r => new Set(r.map(p => p.id))), getKv<SpeedRun[]>(LOG_KEY, []),
@@ -43,7 +43,7 @@ export default function SpeedReading() {
       <TopBar onBack={() => go({ name: 'home' })} title={TITLE} />
       <div className="card center">
         <Icon name="book" size={32} />
-        <div className="h2">先學完一段課文，就可以開始快讀！</div>
+        <div className="h2">先學完一段短的課文，就可以開始快讀！</div>
         <VerseLine at="empty" />
       </div>
     </div>

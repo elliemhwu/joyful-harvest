@@ -25,6 +25,14 @@ describe('speed reading', () => {
     expect(pickParagraph(all, [run('a', 5), run('b', 3), run('c', 9)])?.paragraph.id).toBe('b')
     expect(pickParagraph([{ unitId: 'u', paragraph: para('x', 0) }], [])).toBeNull()
   })
+  it('never picks a long paragraph, even when nothing else is left', () => {
+    const sized = (id: string, sentences: number, words: number) => ({ unitId: 'u', paragraph: { ...para(id),
+      sentences: Array.from({ length: sentences }, (_, i) => ({ id: `s${i}`, text: Array(words).fill('word').join(' '), zh: '' })) } })
+    const short = sized('short', 5, 18)
+    const long = [sized('sentences', 6, 5), sized('words', 5, 19)]
+    expect(pickParagraph([...long, short], [run('short', 5)])?.paragraph.id).toBe('short')
+    expect(pickParagraph(long, [])).toBeNull()
+  })
   it('only counts a reading she understood', () => {
     expect(understood(2, 4, [80, 90, 100])).toBe(true)
     expect(understood(1, 4, [80, 90, 100])).toBe(false)
