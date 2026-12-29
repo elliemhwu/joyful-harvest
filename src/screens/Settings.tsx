@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useApp } from '../App'
 import { db } from '../lib/db'
 import { LEVELS, sortUnits } from '../lib/content'
+import { LENGTHS, lengthLabel } from '../lib/speed'
 import { importFile, removeUnits, setArchived } from '../lib/sync'
 import { THEMES } from '../lib/themes'
 import { Icon, TopBar } from '../ui'
@@ -69,6 +70,16 @@ export default function Settings() {
         <input type="range" min={1} max={6} step={1} value={settings.level}
           onChange={e => saveSettings({ level: Number(e.target.value) })} />
         <div className="muted small">越左邊，單字越多。</div>
+      </div>
+
+      <div className="card stack tight">
+        <div className="row">
+          <span className="tile-title">快讀長度</span>
+          <span className="muted small">{lengthLabel(settings.speedLength)}</span>
+        </div>
+        <input type="range" aria-label="快讀長度" min={1} max={LENGTHS.length} step={1} value={settings.speedLength}
+          onChange={e => saveSettings({ speedLength: Number(e.target.value) })} />
+        <div className="muted small">越左邊，段落越短。</div>
       </div>
 
       <div className="card stack tight">

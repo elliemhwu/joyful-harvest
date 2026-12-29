@@ -51,9 +51,11 @@ export interface Settings {
   name: string
   theme: string
   level: number
+  /** 快讀長度, 1 (shortest) to 5 (any length). */
+  speedLength: number
 }
 
-export const DEFAULT_SETTINGS: Settings = { name: '', theme: 'matcha', level: 2 }
+export const DEFAULT_SETTINGS: Settings = { name: '', theme: 'matcha', level: 2, speedLength: 3 }
 
 export async function getKv<T>(key: string, fallback: T): Promise<T> {
   const row = await db.kv.get(key)

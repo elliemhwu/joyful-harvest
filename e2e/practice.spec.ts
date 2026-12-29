@@ -267,7 +267,7 @@ test('每日快讀: a finished paragraph read three times, with speeds and quest
   await page.clock.install({ time: new Date(2026, 11, 22, 19, 0) })
   await importMagazine(page)
   await page.getByRole('button', { name: /每日快讀/ }).click()
-  await expect(page.getByText('先學完一段短的課文，就可以開始快讀！')).toBeVisible()
+  await expect(page.getByText('先學完一段課文，就可以開始快讀！')).toBeVisible()
   await page.getByRole('button', { name: '返回' }).click()
 
   await openUnit(page)
@@ -300,4 +300,12 @@ test('每日快讀: a finished paragraph read three times, with speeds and quest
   await expect(page.locator('.speed-line')).toHaveCount(3)
   await page.getByRole('button', { name: '回首頁' }).click()
   await expect(page.getByRole('button', { name: /每日快讀/ })).toContainText('今天做過了')
+
+  await page.getByRole('button', { name: '設定', exact: true }).click()
+  await expect(page.getByText('最多 5 句 · 90 個字')).toBeVisible()
+  await page.getByLabel('快讀長度').fill('1')
+  await expect(page.getByText('最多 4 句 · 60 個字')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: '設定', exact: true }).click()
+  await expect(page.getByLabel('快讀長度')).toHaveValue('1')
 })

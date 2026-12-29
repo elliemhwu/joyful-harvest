@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App'
-import { activeUnits, dailyDone, dailyKey, db, getKv, setKv } from '../lib/db'
+import { activeUnits, dailyDone, dailyKey, db, getKv, getSettings, setKv } from '../lib/db'
 import { paragraphName } from '../lib/content'
 import { pickParagraph, pickQuestions, READS, understood, wordCount, wordsPerMinute, type ChoiceQuestion, type SpeedRun } from '../lib/speed'
 import type { Paragraph, Unit } from '../lib/types'
@@ -13,22 +13,23 @@ const TITLE = <>每日快讀 <span className="beta">beta</span></>
 
 interface Plan { unit: Unit; paragraph: Paragraph; index: number; questions: [ChoiceQuestion[], ChoiceQuestion[]]; runs: SpeedRun[] }
 
-/** null: she has not finished any short paragraph yet. */
-async function makePlan(): Promise<Plan | null> {
-  const [units, done, runs] = await Promise.all([
-    activeUnits(), db.paragraphs.toArray().then(r => new Set(r.map(p => p.id))), getKv<SpeedRun[]>(LOG_KEY, []),
+/** Without a paragraph to read: she has finished none yet ('none'), or only ones over her length setting ('long'). */
+async function makePlan(): Promise<Plan | 'none' | 'long'> {
+  const [units, done, runs, settings] = await Promise.all([
+    activeUnits(), db.paragraphs.toArray().then(r => new Set(r.map(p => p.id))), getKv<SpeedRun[]>(LOG_KEY, []), getSettings(),
   ])
-  const pick = pickParagraph(units.flatMap(u => u.data.paragraphs.filter(p => done.has(p.id))
-    .map(paragraph => ({ unitId: u.id, paragraph }))), runs)
+  const finished = units.flatMap(u => u.data.paragraphs.filter(p => done.has(p.id))
+    .map(paragraph => ({ unitId: u.id, paragraph })))
+  const pick = pickParagraph(finished, runs, settings.speedLength)
   const unit = units.find(u => u.id === pick?.unitId)?.data
-  if (!pick || !unit) return null
+  if (!pick || !unit) return finished.length ? 'long' : 'none'
   return { unit, paragraph: pick.paragraph, index: unit.paragraphs.indexOf(pick.paragraph), questions: pickQuestions(pick.paragraph), runs }
 }
 
 /** 每日快讀 (beta): one paragraph she has already studied, read three times against her own time. */
 export default function SpeedReading() {
   const { go } = useApp()
-  const [plan, setPlan] = useState<Plan | null>()
+  const [plan, setPlan] = useState<Plan | 'none' | 'long'>()
   const [round, setRound] = useState(0)
   useEffect(() => {
     let current = true
@@ -37,13 +38,14 @@ export default function SpeedReading() {
   }, [round])
 
   if (plan === undefined) return null
-  if (plan) return <Run key={round} plan={plan} onAgain={() => { setPlan(undefined); setRound(r => r + 1) }} />
+  if (typeof plan === 'object') return <Run key={round} plan={plan} onAgain={() => { setPlan(undefined); setRound(r => r + 1) }} />
   return (
     <div className="stack">
       <TopBar onBack={() => go({ name: 'home' })} title={TITLE} />
       <div className="card center">
         <Icon name="book" size={32} />
-        <div className="h2">先學完一段短的課文，就可以開始快讀！</div>
+        <div className="h2">{plan === 'long' ? '學完的段落都比「快讀長度」長' : '先學完一段課文，就可以開始快讀！'}</div>
+        {plan === 'long' && <button className="btn primary" onClick={() => go({ name: 'settings' })}>調整快讀長度</button>}
         <VerseLine at="empty" />
       </div>
     </div>

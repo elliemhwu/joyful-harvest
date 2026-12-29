@@ -15,7 +15,7 @@ each opens its own page with the paragraphs, 直接挑戰, 整篇閱讀測驗, �
   names left out). Due cards come first, then 生難字, then words not seen yet, then the rest at random.
 - 每日文法: about 12 grammar drills from every unit, at most two per point. Drills missed last time come
   first, then points she often misses, then drills not tried yet. Each answer shows why, and the 中文.
-- 每日快讀 (beta): one short paragraph she has finished (at most 5 sentences and 90 words), read three times against the clock, with questions after
+- 每日快讀 (beta): one short paragraph she has finished (no longer than 快讀長度 in 設定), read three times against the clock, with questions after
   the first and last reading. Shows words per minute each time; a run counts in her history only if at least
   half the answers are right. Logic in `src/lib/speed.ts`.
 - 單字總複習: tick 課文 units and review all their official words and phrases at once.
